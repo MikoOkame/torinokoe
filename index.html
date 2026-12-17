@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>鳥の声 v2</title>
-<meta name="claude:search" content="鳥の鳴き声を作るツール。周波数の軌跡を画面上でなぞって描くと、サイン波、三角波、矩形波、のこぎり波、パルス波、倍音のバーで組んだ波形の鳴き声になる。音名を表示し、オクターブ単位で動かせる。点を選んで動かし、時間カーソルの位置へコピー＆ペーストできる。音の立ち上がりと減衰を縦横のバーで整え、リバーブもかけられる。少しずつ違うバリエーションを4つ作り、WAVをZIPにまとめて書き出せる。作った線をデータとして保存して読み込める。ゲーム用の効果音づくりに向く。シンセ、スペクトログラム、鳥笛に近い。">
+<meta name="claude:search" content="鳥の鳴き声を作るツール。声ごとに音色を割り当てられる。周波数の軌跡を画面上でなぞって描くと、サイン波、三角波、矩形波、のこぎり波、パルス波、倍音のバーで組んだ波形の鳴き声になる。音名を表示し、オクターブ単位で動かせる。点を選んで動かし、時間カーソルの位置へコピー＆ペーストできる。音の立ち上がりと減衰を縦横のバーで整え、リバーブもかけられる。少しずつ違うバリエーションを4つ作り、WAVをZIPにまとめて書き出せる。作った線をデータとして保存して読み込める。ゲーム用の効果音づくりに向く。シンセ、スペクトログラム、鳥笛に近い。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#e4e6dc;--ink:#1d2420;--rule:#7e8573;--sea:#1d2a2c;--trace:#e8ecd6;--grid:#3b4b4a;--mark:#b9cc4a;--lab:#7f9391;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--paper:#e4e6dc;--ink:#1d2420;--rule:#7e8573;--sea:#1d2a2c;--trace:#e8ecd6;--grid:#3b4b4a;--mark:#b9cc4a;--lab:#7f9391;--v0:#e8ecd6;--v1:#7fc6e0;--v2:#e3a76b;--v3:#c79de0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#151a18;--ink:#dfe3d3;--rule:#5b6559;--sea:#0d1415;--grid:#25302f;--lab:#6d807e;color-scheme:dark}}
 :root[data-theme="dark"]{--paper:#151a18;--ink:#dfe3d3;--rule:#5b6559;--sea:#0d1415;--grid:#25302f;--lab:#6d807e;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -42,6 +42,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
 input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
 input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);border:0}
 #st{color:var(--rule)}
+#vb button[data-i="0"]{box-shadow:inset 0 -4px 0 var(--v0)}#vb button[data-i="1"]{box-shadow:inset 0 -4px 0 var(--v1)}#vb button[data-i="2"]{box-shadow:inset 0 -4px 0 var(--v2)}#vb button[data-i="3"]{box-shadow:inset 0 -4px 0 var(--v3)}
 #yu{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1px solid var(--ink);padding:7px 10px;min-height:40px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #yu::placeholder{color:var(--rule)}
 #yw{position:sticky;top:0;z-index:5;background:var(--paper);padding:6px 0}
@@ -49,13 +50,14 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 #yw iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
 #yw.s iframe{width:50%}
 #yo{color:var(--ink)}
+.cr{margin-top:28px;padding-top:10px;border-top:1px solid var(--rule);color:var(--rule);font-size:.8rem;text-align:center}
 </style>
 </head>
 <body>
 <main>
 <h1>鳥の声</h1>
 <section class="g" style="margin-top:0;border-top:0;padding-top:0"><h2>動画</h2>
-<div class="row"><input id="yu" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube の URL"><button id="yl">Load</button></div>
+<div class="row"><input id="yu" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube の URL"><button id="yl">Load</button><button id="yx">Unload</button></div>
 <div class="row"><span class="seg" id="yz"><button data-z="">Large</button><button class="on" data-z="s">Small</button></span><a id="yo" target="_blank" rel="noopener" style="display:none">YouTubeで開く</a><span id="yst"></span></div>
 </section>
 <div id="yw" class="s"></div>
@@ -64,7 +66,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 <p class="rd" id="rd"></p>
 
 <section class="g"><h2>描く</h2>
-<div class="row"><span class="wv" id="tl"><button class="on" data-m="pen">Pen</button><button data-m="line">Line</button><button data-m="flat">Flat</button><button data-m="erase">Eraser</button><button data-m="sel">Select</button><button data-m="move">Move</button></span></div>
+<div class="row"><span class="wv" id="tl"><button class="on" data-m="pen">Pen</button><button data-m="line">Line</button><button data-m="flat">Flat</button><button data-m="erase">Eraser</button><button id="del">Delete</button><button data-m="sel">Select</button><button data-m="move">Move</button></span></div>
 <div class="row"><span class="seg" id="mm"><button class="on" data-k="free" title="好きな向きに動かす">Free</button><button data-k="snap" title="縦か横のどちらかだけに動かす">Snap</button></span></div>
 <div class="ln"><label for="ln">Length</label><input id="ln" type="range" min="0.5" max="10" step="0.1" value="1.7" data-u=" s"><output></output></div>
 </section>
@@ -81,8 +83,17 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 <div class="row"><button id="nl">← Nudge</button><button id="nr">Nudge →</button><span class="gap"></span><span class="seg" id="ns"><button data-v="0.001">1 ms</button><button class="on" data-v="0.01">10 ms</button><button data-v="0.05">50 ms</button></span></div>
 </section>
 
+<section class="g"><h2>連打</h2>
+<div class="ln"><label for="rc">Count</label><input id="rc" type="range" min="2" max="40" value="8" data-u=""><output></output></div>
+<div class="ln"><label for="ri">Interval</label><input id="ri" type="range" min="20" max="300" value="80" data-u=" ms"><output></output></div>
+<div class="ln"><label for="rf">Drift</label><input id="rf" type="range" min="-12" max="12" step="0.5" value="0" data-u=" st"><output></output></div>
+<div class="row"><button id="rep">Repeat</button></div>
+</section>
+
 <section class="g"><h2>再生</h2>
 <div class="row"><button class="pri" id="play">Play</button><button id="stop">Stop</button><button id="loop">Loop</button></div>
+<div class="row"><button id="rin">In</button><button id="rout">Out</button><button id="rfl">Full</button></div>
+<div class="ln"><label for="pv">Playback</label><input id="pv" type="range" min="0" max="100" value="100" data-u="%"><output></output></div>
 </section>
 
 <section class="g"><h2>バリエーション</h2>
@@ -91,6 +102,8 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 </section>
 
 <section class="g"><h2>音色</h2>
+<div class="row"><span class="seg" id="vb"><button class="on" data-i="0">A</button><button data-i="1">B</button><button data-i="2">C</button><button data-i="3">D</button></span><button id="vas">Assign</button><button id="vmu">Mute</button><button id="vso">Solo</button></div>
+<div class="ln"><label for="vl">Volume</label><input id="vl" type="range" min="0" max="100" value="100" data-u="%"><output></output></div>
 <div class="ln"><span>Wave</span><div class="wv" id="wv"><button class="on" data-w="sine">Sine</button><button data-w="tri">Triangle</button><button data-w="square">Square</button><button data-w="saw">Saw</button><button data-w="pulse">Pulse</button><button data-w="custom">Custom</button></div><span></span></div>
 <div class="ln"><span>Shape</span><canvas id="wc"></canvas><span></span></div>
 <div class="ln"><span>Partials</span><canvas id="hc"></canvas><span></span></div>
@@ -106,13 +119,15 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 <section class="g"><h2>ファイル</h2>
 <div class="row"><button id="exp">Export WAV</button><button id="sv">Save</button><button id="ld">Load</button><input id="fl" type="file" accept=".json,application/json" hidden><span id="st"></span></div>
 </section>
+<footer class="cr">©2026 丘芽美湖（Miko Okame）</footer>
 </main>
 <script>
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const $=id=>document.getElementById(id),SR=44100,FMIN=300,FMAX=16000,LR=Math.log(FMAX/FMIN),RT=22;
-let T=1.7,V0=0,VS=1.7,base=[],vars=[],cur=-1,ph=-1,wv='sine',drawing=null,mode='pen',snapOn=false,erasing=false,edited=false,ep=null,sel=new Set(),clip=null,mq=null,mvs=null,tcd=false,tc=0,W=0,H=0,ac,src,raf,dl=null,eh=null,hl=null,hist=['[]'],hi=0;
-let hb=[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],E={at:6,dc:80,su:100,rl:30};
-let looping=false,pid=0,pst=0,pdur=1,rtm;
+let T=1.7,V0=0,VS=1.7,base=[],vars=[],cur=-1,ph=-1,drawing=null,mode='pen',snapOn=false,erasing=false,edited=false,ep=null,sel=new Set(),clip=null,mq=null,mvs=null,tcd=false,tc=0,W=0,H=0,ac,src,raf,dl=null,eh=null,hl=null,hist=['[]'],hi=0;
+const mkV=()=>({wv:'sine',hb:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hm:20,E:{at:6,dc:80,su:100,rl:30},vol:100,mute:false,solo:false});
+const voices=[mkV(),mkV(),mkV(),mkV()];let vi=0,V=voices[0];
+let looping=false,pid=0,pst=0,pdur=1,rtm,rIn=0,rOut=null,mg=null,pin=0;
 const cvs=$('cv'),cx=cvs.getContext('2d'),view=()=>cur<0?base:vars[cur],X=t=>(t-V0)/VS*W,Y=f=>RT+(H-RT)*(1-Math.log(f/FMIN)/LR);
 const gv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nm=f=>{const n=Math.round(69+12*Math.log2(f/440));return NN[((n%12)+12)%12]+(Math.floor(n/12)-1)};
@@ -129,42 +144,47 @@ sb.onpointerup=sb.onpointercancel=()=>{sbo=null};
 cvs.addEventListener('wheel',e=>{if(T<=VS)return;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:(e.shiftKey?e.deltaY:0);if(!d)return;e.preventDefault();setV0(V0+d/W*VS)},{passive:false});
 function size(){const r=cvs.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cvs.width=W*d;cvs.height=H*d;cx.setTransform(d,0,0,d,0,0);draw();wdraw();edraw()}
 function draw(){
- const cT=gv('--trace'),cM=gv('--mark'),cS=gv('--sea'),cG=gv('--grid'),cL=gv('--lab'),vw=view();
+ const VC=[0,1,2,3].map(i=>gv('--v'+i)),cT=gv('--trace'),cM=gv('--mark'),cS=gv('--sea'),cG=gv('--grid'),cL=gv('--lab'),vw=view();
  cx.fillStyle=cS;cx.fillRect(0,0,W,H);cx.fillStyle=cG;cx.fillRect(0,0,W,RT);
  cx.lineWidth=1;cx.font='11px "Shippori Mincho",serif';cx.fillStyle=cL;cx.strokeStyle=cG;
  [500,1000,2000,4000,8000,16000].forEach(f=>{const y=Math.round(Y(f))+.5;cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();cx.fillText(f>=1000?f/1000+'k':f,4,y-3)});
  cx.textAlign='right';[5,6,7,8,9].forEach(k=>cx.fillText('C'+k,W-4,Y(440*Math.pow(2,(12*(k+1)-69)/12))-3));cx.textAlign='left';
  for(let t=Math.max(.5,Math.ceil(V0/.5)*.5);t<Math.min(T,V0+VS)-1e-9;t+=.5){const x=Math.round(X(t))+.5;cx.beginPath();cx.moveTo(x,RT);cx.lineTo(x,H);cx.stroke();cx.fillText(t+'s',x+3,RT-7)}
+ if(rIn>0||rOut!=null){const xi=X(rIn),xo=X(rOut==null?T:rOut),x0=Math.max(0,xi);cx.fillStyle=cM;cx.fillRect(x0,RT-3,Math.max(1,Math.min(W,xo)-x0),3);cx.strokeStyle=cM;cx.lineWidth=1;cx.setLineDash([3,4]);[xi,xo].forEach(x=>{cx.beginPath();cx.moveTo(Math.round(x)+.5,RT);cx.lineTo(Math.round(x)+.5,H);cx.stroke()});cx.setLineDash([])}
  cx.strokeStyle=cT;cx.lineWidth=2;cx.lineJoin='bevel';cx.lineCap='butt';
- for(const s of vw){cx.beginPath();s.p.forEach(([t,f],i)=>i?cx.lineTo(X(t),Y(f)):cx.moveTo(X(t),Y(f)));cx.stroke()}
+ for(const s of vw){cx.strokeStyle=VC[s.v||0];cx.beginPath();s.p.forEach(([t,f],i)=>i?cx.lineTo(X(t),Y(f)):cx.moveTo(X(t),Y(f)));cx.stroke()}
  if(sel.size){cx.strokeStyle=cM;cx.lineWidth=2.5;for(const s of vw)for(let i=0;i<s.p.length-1;i++)if(sel.has(s.p[i])&&sel.has(s.p[i+1])){cx.beginPath();cx.moveTo(X(s.p[i][0]),Y(s.p[i][1]));cx.lineTo(X(s.p[i+1][0]),Y(s.p[i+1][1]));cx.stroke()}}
  const pv=mode==='sel'||mode==='move';
  for(const s of vw)for(const q of s.p){const on=sel.has(q);if(!pv&&!on)continue;const x=X(q[0]),y=Y(q[1]);cx.fillStyle=on?cM:cS;cx.strokeStyle=on?cM:cT;cx.lineWidth=1;cx.fillRect(x-3,y-3,6,6);cx.strokeRect(x-2.5,y-2.5,5,5)}
  if(mq){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(Math.min(mq[0][0],mq[1][0])+.5,Math.min(mq[0][1],mq[1][1])+.5,Math.abs(mq[1][0]-mq[0][0]),Math.abs(mq[1][1]-mq[0][1]))}
- if(ep){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(ep[0]-12,ep[1]-12,24,24)}
+ if(ep){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(ep[0]-3,ep[1]-3,6,6)}
  if(ph>=0){cx.strokeStyle=cT;cx.lineWidth=1;const x=Math.round(X(ph))+.5;cx.beginPath();cx.moveTo(x,RT);cx.lineTo(x,H);cx.stroke()}
  const px=Math.round(X(tc))+.5,tx=tc.toFixed(2)+'s',tw=cx.measureText(tx).width+10,fx=Math.min(W-tw,Math.max(0,px-tw/2));
  cx.strokeStyle=cM;cx.lineWidth=1;cx.beginPath();cx.moveTo(px,RT);cx.lineTo(px,H);cx.stroke();cx.fillStyle=cM;cx.fillRect(fx,0,tw,RT);cx.fillStyle=cS;cx.fillText(tx,fx+5,RT-7)
 }
-const snap=()=>JSON.stringify(base.map(s=>s.p));
+const snap=()=>JSON.stringify(base.map(s=>({p:s.p,v:s.v||0})));
 function ubtn(){$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1}
 function commit(){hist=hist.slice(0,hi+1);hist.push(snap());if(hist.length>80)hist.shift();hi=hist.length-1;ubtn();refresh()}
-function jump(d){const n=hi+d;if(n<0||n>=hist.length)return;hi=n;base=JSON.parse(hist[hi]).map(p=>({p}));sel=new Set();reset();ubtn();draw();refresh()}
+function jump(d){const n=hi+d;if(n<0||n>=hist.length)return;hi=n;base=JSON.parse(hist[hi]).map(o=>({p:o.p,v:o.v}));sel=new Set();reset();ubtn();draw();refresh()}
 function reset(){vars=[];cur=-1;vbar();$('st').textContent=''}
+function addPt(q){const x=X(q[0]),y=Y(q[1]);let best=null,bd=14;
+ for(const s of base)for(let i=0;i<s.p.length-1;i++){const a=s.p[i],b=s.p[i+1],ax=X(a[0]),ay=Y(a[1]),dx=X(b[0])-ax,dy=Y(b[1])-ay,l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0,d=Math.hypot(x-ax-u*dx,y-ay-u*dy);if(d<bd&&u>.02&&u<.98){bd=d;best={s,i,u,a,b}}}
+ if(!best)return false;const{s,i,u,a,b}=best,n=[a[0]+(b[0]-a[0])*u,Math.exp(Math.log(a[1])+(Math.log(b[1])-Math.log(a[1]))*u)];
+ s.p.splice(i+1,0,n);sel=new Set([n]);return true}
 function smooth(s){const f=s.p.map(a=>Math.log(a[1]));for(let k=0;k<2;k++)for(let i=1;i<f.length-1;i++)f[i]=(f[i-1]+2*f[i]+f[i+1])/4;s.p.forEach((a,i)=>a[1]=Math.exp(f[i]))}
 function rdp(p,e){if(p.length<3)return p;const a=p[0],b=p[p.length-1],A=[X(a[0]),Y(a[1])],B=[X(b[0]),Y(b[1])];let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=sd(X(p[i][0]),Y(p[i][1]),A,B);if(d>m){m=d;k=i}}return m>e?[...rdp(p.slice(0,k+1),e).slice(0,-1),...rdp(p.slice(k),e)]:[a,b]}
 function fix(s){s.p.sort((a,b)=>a[0]-b[0]);for(let i=1;i<s.p.length;i++)if(s.p[i][0]<=s.p[i-1][0])s.p[i][0]=s.p[i-1][0]+.001}
 function nearest(x,y){let b=null,bd=22;for(const s of base)for(const q of s.p){const d=Math.hypot(X(q[0])-x,Y(q[1])-y);if(d<bd){bd=d;b=q}}return b}
 function segIn(a,b,x0,x1,y0,y1){const ax=X(a[0]),ay=Y(a[1]),bx=X(b[0]),by=Y(b[1]),n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true}return false}
 function erase(e){
- const[x,y]=cp(e),R=12,out=[];let hit=false;
+ const[x,y]=cp(e),R=3,out=[];let hit=false;
  for(const s of base){
   const px=s.p.map(([t,f])=>[X(t),Y(f)]);let near=false;
   for(let i=0;i<px.length-1&&!near;i++)near=sd(x,y,px[i],px[i+1])<R;
   if(!near){out.push(s);continue}
   hit=true;const q=[];
-  s.p.forEach((a,i)=>{q.push(a);if(i<s.p.length-1){const b=s.p[i+1],d=Math.hypot(X(b[0])-X(a[0]),Y(b[1])-Y(a[1])),n=Math.ceil(d/4);for(let k=1;k<n;k++){const u=k/n;q.push([a[0]+(b[0]-a[0])*u,Math.exp(Math.log(a[1])+(Math.log(b[1])-Math.log(a[1]))*u)])}}});
-  let run=[];const fl=()=>{if(run.length>1)out.push({p:run,d:1});run=[]};
+  s.p.forEach((a,i)=>{q.push(a);if(i<s.p.length-1){const b=s.p[i+1],d=Math.hypot(X(b[0])-X(a[0]),Y(b[1])-Y(a[1])),n=Math.ceil(d/1.5);for(let k=1;k<n;k++){const u=k/n;q.push([a[0]+(b[0]-a[0])*u,Math.exp(Math.log(a[1])+(Math.log(b[1])-Math.log(a[1]))*u)])}}});
+  let run=[];const fl=()=>{if(run.length>1)out.push({p:run,d:1,v:s.v});run=[]};
   for(const a of q){if(Math.hypot(X(a[0])-x,Y(a[1])-y)<R)fl();else run.push(a)}fl()
  }
  if(hit){base=out;edited=true;sel=new Set()}
@@ -177,14 +197,14 @@ cvs.onpointerdown=e=>{
  if(mode==='sel'){mq=[[x,y],[x,y]];mq.keep=e.shiftKey?new Set(sel):null;if(!e.shiftKey)sel=new Set();draw();return}
  if(mode==='move'){const q=nearest(x,y);if(!q)return;if(e.shiftKey)sel.add(q);else if(!sel.has(q))sel=new Set([q]);mvs={x,y,o:[...sel].map(p=>[p,p[0],p[1]]),ss:base.filter(s=>s.p.some(p=>sel.has(p))),m:false};draw();return}
  if(mode==='erase'){erasing=true;edited=false;erase(e);ep=[x,y];draw();return}
- const q=pt(e);drawing={p:[q],a:q};base.push(drawing)
+ const q=pt(e);drawing={p:[q],a:q,v:vi};base.push(drawing)
 };
 cvs.onpointermove=e=>{
  const[x,y]=cp(e);
  if(tcd){setTc(x);return}
  if(erasing){erase(e);ep=[x,y];draw();return}
  if(mq){mq[1]=[x,y];draw();return}
- if(mvs){let dx=x-mvs.x,dy=y-mvs.y;if(snapOn){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}if(dx||dy)mvs.m=true;
+ if(mvs){let dx=x-mvs.x,dy=y-mvs.y;if(snapOn||e.shiftKey){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}if(dx||dy)mvs.m=true;
   mvs.o.forEach(([q,t,f])=>{q[0]=Math.min(T,Math.max(0,t+dx/W*VS));q[1]=Math.min(FMAX,Math.max(FMIN,f*Math.exp(-dy/(H-RT)*LR)))});
   mvs.ss.forEach(fix);refresh();const q0=mvs.o[0][0];$('rd').textContent=nm(q0[1])+'　'+Math.round(q0[1])+' Hz　'+q0[0].toFixed(2)+' s';draw();return}
  if(!drawing){if(e.pointerType==='mouse'&&y>=RT){const h=pt(e);$('rd').textContent=nm(h[1])+'　'+Math.round(h[1])+' Hz　'+h[0].toFixed(2)+' s'}return}
@@ -203,28 +223,28 @@ cvs.onpointerup=cvs.onpointercancel=()=>{
   info();draw();return}
  if(mvs){const m=mvs.m;mvs=null;info();if(m)commit();draw();return}
  if(!drawing)return;
- if(drawing.p.length<2)base.pop();else{if(mode==='pen'){smooth(drawing);drawing.p=rdp(drawing.p,2)}delete drawing.a;commit()}
+ if(drawing.p.length<2){base.pop();if(mode==='pen'&&addPt(drawing.p[0]))commit()}else{if(mode==='pen'){smooth(drawing);drawing.p=rdp(drawing.p,2)}delete drawing.a;commit()}
  drawing=null;$('rd').textContent='';draw()
 };
-document.querySelectorAll('#tl button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tl button').forEach(x=>x.className=x===b?'on':'');draw()});
+document.querySelectorAll('#tl button[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tl button[data-m]').forEach(x=>x.className=x===b?'on':'');draw()});
 document.querySelectorAll('#mm button').forEach(b=>b.onclick=()=>{snapOn=b.dataset.k==='snap';document.querySelectorAll('#mm button').forEach(x=>x.className=x===b?'on':'')});
 $('undo').onclick=()=>jump(-1);
 $('redo').onclick=()=>jump(1);
 $('clr').onclick=()=>{if(!base.length)return;base=[];sel=new Set();reset();commit();draw()};
 function info(){if(!sel.size){$('rd').textContent='';return}const fs=[...sel].map(q=>q[1]),a=Math.min(...fs),b=Math.max(...fs);$('rd').textContent=sel.size===1?nm(a)+'　'+Math.round(a)+' Hz':nm(a)+' – '+nm(b)+'　'+sel.size+'点'}
-function runs(){const rs=[];base.forEach(s=>{let r=[];s.p.forEach(q=>{if(sel.has(q))r.push(q);else{if(r.length>1)rs.push(r);r=[]}});if(r.length>1)rs.push(r)});return rs}
-function doCopy(){const rs=runs();if(!rs.length){$('st').textContent=sel.size?'2点以上で線になる':'選択なし';return false}clip=rs.map(r=>({p:r.map(a=>a.slice())}));$('st').textContent=clip.length+'本コピーした';return true}
+function runs(){const rs=[];base.forEach(s=>{let r=[];s.p.forEach(q=>{if(sel.has(q))r.push(q);else{if(r.length>1)rs.push({p:r,v:s.v||0});r=[]}});if(r.length>1)rs.push({p:r,v:s.v||0})});return rs}
+function doCopy(){const rs=runs();if(!rs.length){$('st').textContent=sel.size?'2点以上で線になる':'選択なし';return false}clip=rs.map(r=>({p:r.p.map(a=>a.slice()),v:r.v}));$('st').textContent=clip.length+'本コピーした';return true}
 function doCut(){
  if(!sel.size){$('st').textContent='選択なし';return}
- const rs=runs();if(rs.length)clip=rs.map(r=>({p:r.map(a=>a.slice())}));
+ const rs=runs();if(rs.length)clip=rs.map(r=>({p:r.p.map(a=>a.slice()),v:r.v}));
  if(vars.length)reset();
- const out=[];base.forEach(s=>{let r=[];s.p.forEach(q=>{if(sel.has(q)){if(r.length>1)out.push({p:r});r=[]}else r.push(q)});if(r.length>1)out.push({p:r})});
+ const out=[];base.forEach(s=>{let r=[];s.p.forEach(q=>{if(sel.has(q)){if(r.length>1)out.push({p:r,v:s.v||0});r=[]}else r.push(q)});if(r.length>1)out.push({p:r,v:s.v||0})});
  base=out;sel=new Set();$('st').textContent='切り取った';commit();draw();info()
 }
 function doPaste(){
  if(!clip){$('st').textContent='コピーなし';return}
  if(vars.length)reset();
- const m=Math.min(...clip.map(s=>s.p[0][0])),dt=tc-m,ns=clip.map(s=>({p:s.p.map(([t,f])=>[t+dt,f])}));
+ const m=Math.min(...clip.map(s=>s.p[0][0])),dt=tc-m,ns=clip.map(s=>({v:s.v,p:s.p.map(([t,f])=>[t+dt,f])}));
  base.push(...ns);sel=new Set(ns.flatMap(s=>s.p));$('st').textContent='';
  const mx=Math.max(...ns.map(s=>s.p[s.p.length-1][0]));if(mx>T){setT(Math.min(10,Math.ceil((mx+.05)*10)/10));$('ln').value=T;sync()}
  commit();draw();info()
@@ -232,9 +252,22 @@ function doPaste(){
 function oct(d){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)return;const k=Math.pow(2,d/12);
  if(ps.some(q=>q[1]*k<FMIN||q[1]*k>FMAX)){$('st').textContent='音域の外';return}
  if(vars.length)reset();ps.forEach(q=>q[1]*=k);$('st').textContent='';commit();draw();info()}
+function doDel(){if(!sel.size){$('st').textContent='選択なし';return}
+ if(vars.length)reset();const out=[];
+ base.forEach(s=>{const r=s.p.filter(q=>!sel.has(q));if(r.length>1)out.push({p:r,v:s.v||0})});
+ base=out;sel=new Set();$('st').textContent='';commit();draw();info()}
+function doRepeat(){
+ const rs=runs();if(!rs.length){$('st').textContent=sel.size?'2点以上で線になる':'選択なし';return}
+ const N=+$('rc').value,iv=+$('ri').value/1000,dr=+$('rf').value,made=[];if(vars.length)reset();
+ for(let k=1;k<N;k++){const dt=k*iv,mul=Math.pow(2,dr*k/(N-1)/12);
+  for(const r of rs){const ns=r.p.map(([t,f])=>[t+dt,Math.min(FMAX,Math.max(FMIN,f*mul))]);if(ns[0][0]<10)made.push({v:r.v,p:ns})}}
+ base.push(...made);sel=new Set([...sel,...made.flatMap(s=>s.p)]);
+ const mx=Math.max(...base.map(s=>s.p[s.p.length-1][0]));if(mx>T){setT(Math.min(10,Math.ceil((mx+.05)*10)/10));$('ln').value=T;sync()}
+ $('st').textContent=made.length+'本作った';commit();draw();info()}
+$('del').onclick=doDel;$('rep').onclick=doRepeat;
 $('copy').onclick=doCopy;$('cut').onclick=doCut;$('paste').onclick=doPaste;
 let nst=.01;
-function nudge(d){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)return;const dt=d*nst;
+function nudge(d,st){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)return;const dt=d*(st||nst);
  if(ps.some(q=>q[0]+dt<0||q[0]+dt>T)){$('st').textContent='端に当たった';return}
  if(vars.length)reset();ps.forEach(q=>q[0]+=dt);const pset=new Set(ps);base.filter(s=>s.p.some(q=>pset.has(q))).forEach(fix);
  $('st').textContent='';commit();draw();info()}
@@ -242,34 +275,39 @@ $('nl').onclick=()=>nudge(-1);$('nr').onclick=()=>nudge(1);
 document.querySelectorAll('#ns button').forEach(b=>b.onclick=()=>{nst=+b.dataset.v;document.querySelectorAll('#ns button').forEach(x=>x.className=x===b?'on':'')});
 $('od').onclick=()=>oct(-12);$('ou').onclick=()=>oct(12);$('sd').onclick=()=>oct(-1);$('su').onclick=()=>oct(1);
 addEventListener('keydown',e=>{
- if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const t=e.target;
- if(t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type!=='range')))return;
- const k=e.key.toLowerCase();
- if(k==='z')jump(e.shiftKey?1:-1);else if(k==='y')jump(1);else if(k==='x')doCut();else if(k==='c')doCopy();else if(k==='v')doPaste();else return;
+ const t=e.target;if(t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type!=='range')))return;
+ if(e.ctrlKey||e.metaKey){if(e.altKey)return;const k=e.key.toLowerCase();
+  if(k==='z')jump(e.shiftKey?1:-1);else if(k==='y')jump(1);else if(k==='x')doCut();else if(k==='c')doCopy();else if(k==='v')doPaste();else return;
+  e.preventDefault();return}
+ if(!sel.size)return;
+ if(e.key==='Delete'||e.key==='Backspace'){doDel();e.preventDefault();return}
+ if(t&&t.tagName==='INPUT')return;
+ const k=e.key;
+ if(k==='ArrowUp')oct(1);else if(k==='ArrowDown')oct(-1);else if(k==='ArrowLeft')nudge(-1,.01);else if(k==='ArrowRight')nudge(1,.01);else return;
  e.preventDefault()});
 function sync(){document.querySelectorAll('input[type=range]').forEach(i=>i.nextElementSibling.textContent=i.value+i.dataset.u)}
-document.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{sync();if(i.id==='ln'){setT(+i.value);tc=Math.min(tc,T)}if(i.id==='hm')wdraw();refresh()});
-document.querySelectorAll('#wv button').forEach(b=>b.onclick=()=>{if(b.dataset.w==='custom'&&wv!=='custom')hbFrom();wv=b.dataset.w;wdraw();refresh();document.querySelectorAll('#wv button').forEach(x=>x.className=x===b?'on':'')});
-function coef(w){const re=new Float32Array(32),im=new Float32Array(32);
- if(w==='custom'){for(let n=1;n<=16;n++)im[n]=hb[n-1];return{re,im}}
- const h=+$('hm').value/100*.8;
+document.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{sync();if(i.id==='ln'){setT(+i.value);tc=Math.min(tc,T)}if(i.id==='hm'){V.hm=+i.value;wdraw()}if(i.id==='vl')V.vol=+i.value;if(i.id==='pv'&&mg)mg.gain.value=Math.pow(+i.value/100,2);refresh()});
+document.querySelectorAll('#wv button').forEach(b=>b.onclick=()=>{if(b.dataset.w==='custom'&&V.wv!=='custom')hbFrom();V.wv=b.dataset.w;wdraw();refresh();document.querySelectorAll('#wv button').forEach(x=>x.className=x===b?'on':'')});
+function coef(o){const w=o.wv,re=new Float32Array(32),im=new Float32Array(32);
+ if(w==='custom'){for(let n=1;n<=16;n++)im[n]=o.hb[n-1];return{re,im}}
+ const h=o.hm/100*.8;
  for(let n=1;n<32;n++){if(w==='sine')im[n]=n===1?1:0;else if(w==='tri')im[n]=n%2?(((n-1)/2)%2?-1:1)/(n*n):0;else if(w==='square')im[n]=n%2?1/n:0;else if(w==='saw')im[n]=1/n;else re[n]=Math.sin(n*Math.PI*.25)/n}
  im[2]+=h;im[3]+=h*.5;im[4]+=h*.25;return{re,im}}
-function shape(){const{re,im}=coef(wv),a=[];for(let i=0;i<=128;i++){const t=i/128*2*Math.PI;let y=0;for(let n=1;n<32;n++)y+=re[n]*Math.cos(n*t)+im[n]*Math.sin(n*t);a.push(y)}const m=Math.max(...a.map(Math.abs))||1;return a.map(y=>y/m)}
+function shape(){const{re,im}=coef(V),a=[];for(let i=0;i<=128;i++){const t=i/128*2*Math.PI;let y=0;for(let n=1;n<32;n++)y+=re[n]*Math.cos(n*t)+im[n]*Math.sin(n*t);a.push(y)}const m=Math.max(...a.map(Math.abs))||1;return a.map(y=>y/m)}
 function wdraw(){const c=$('wc'),x=c.getContext('2d'),r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height;if(!w)return;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}x.setTransform(d,0,0,d,0,0);
  x.fillStyle=gv('--sea');x.fillRect(0,0,w,h);x.strokeStyle=gv('--grid');x.lineWidth=1;x.beginPath();x.moveTo(0,Math.round(h/2)+.5);x.lineTo(w,Math.round(h/2)+.5);x.stroke();
  const s=shape();x.strokeStyle=gv('--trace');x.lineWidth=2;x.lineJoin='bevel';x.beginPath();s.forEach((v,i)=>{const px=i/(s.length-1)*w,py=h/2-v*(h/2-8);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();hdraw()}
 const hc=$('hc');
-function amps(){if(wv==='custom')return hb;const{re,im}=coef(wv),a=[];for(let n=1;n<=16;n++)a.push(Math.hypot(re[n],im[n]));const m=Math.max(...a)||1;return a.map(v=>v/m)}
-function hbFrom(){hb=amps().slice()}
+function amps(){if(V.wv==='custom')return V.hb;const{re,im}=coef(V),a=[];for(let n=1;n<=16;n++)a.push(Math.hypot(re[n],im[n]));const m=Math.max(...a)||1;return a.map(v=>v/m)}
+function hbFrom(){V.hb=amps().slice()}
 function hdraw(){const x=hc.getContext('2d'),r=hc.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height;if(!w)return;if(hc.width!==Math.round(w*d)){hc.width=Math.round(w*d);hc.height=Math.round(h*d)}x.setTransform(d,0,0,d,0,0);
  const a=amps(),bw=w/16;x.fillStyle=gv('--sea');x.fillRect(0,0,w,h);x.strokeStyle=gv('--grid');x.lineWidth=1;
  for(let k=1;k<4;k++){const y=Math.round(3+(h-6)*k/4)+.5;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}
  x.fillStyle=gv('--trace');a.forEach((v,i)=>{const bh=Math.max(1,v*(h-6));x.fillRect(Math.round(i*bw+2),Math.round(h-3-bh),Math.round(bw-4),Math.round(bh))})}
 function hset(e){const r=hc.getBoundingClientRect(),i=Math.min(15,Math.max(0,Math.floor((e.clientX-r.left)/r.width*16))),v=Math.max(0,Math.min(1,1-(e.clientY-r.top-3)/(r.height-6)));
- if(wv!=='custom'){hbFrom();wv='custom';document.querySelectorAll('#wv button').forEach(x=>x.className=x.dataset.w==='custom'?'on':'')}
- if(hl&&hl.i!==i){const a=hl.i,st=i>a?1:-1;for(let j=a;j!==i;j+=st)hb[j]=hl.v+(v-hl.v)*(j-a)/(i-a)}
- hb[i]=v;hl={i,v};wdraw();refresh()}
+ if(V.wv!=='custom'){hbFrom();V.wv='custom';document.querySelectorAll('#wv button').forEach(x=>x.className=x.dataset.w==='custom'?'on':'')}
+ if(hl&&hl.i!==i){const a=hl.i,st=i>a?1:-1;for(let j=a;j!==i;j+=st)V.hb[j]=hl.v+(v-hl.v)*(j-a)/(i-a)}
+ V.hb[i]=v;hl={i,v};wdraw();refresh()}
 hc.onpointerdown=e=>{hc.setPointerCapture(e.pointerId);hl=null;hset(e)};
 hc.onpointermove=e=>{if(hl)hset(e)};
 hc.onpointerup=hc.onpointercancel=()=>{hl=null};
@@ -277,8 +315,8 @@ const ec=$('ec'),TM=.8,TE=.8,EY=(h,l)=>h-40-(h-70)*l;
 const ex=(t,w)=>10+Math.sqrt(Math.max(0,t)/TM)*(w-20),et=(x,w)=>Math.pow(Math.min(1,Math.max(0,(x-10)/(w-20))),2)*TM;
 function edraw(){const r=ec.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height;if(!w)return;
  if(ec.width!==Math.round(w*d)){ec.width=Math.round(w*d);ec.height=Math.round(h*d)}
- const x=ec.getContext('2d'),cT=gv('--trace'),cM=gv('--mark'),cS=gv('--sea'),cG=gv('--grid'),cL=gv('--lab'),yb=EY(h,0),ys=EY(h,E.su/100),y1=EY(h,1),
-  xa=ex(E.at/1e3,w),xr=ex(TE-E.rl/1e3,w),xd=ex(Math.min(TE-E.rl/1e3,(E.at+E.dc)/1e3),w),xe=ex(TE,w),x0=ex(0,w);
+ const x=ec.getContext('2d'),cT=gv('--trace'),cM=gv('--mark'),cS=gv('--sea'),cG=gv('--grid'),cL=gv('--lab'),yb=EY(h,0),ys=EY(h,V.E.su/100),y1=EY(h,1),
+  xa=ex(V.E.at/1e3,w),xr=ex(TE-V.E.rl/1e3,w),xd=ex(Math.min(TE-V.E.rl/1e3,(V.E.at+V.E.dc)/1e3),w),xe=ex(TE,w),x0=ex(0,w);
  x.setTransform(d,0,0,d,0,0);x.fillStyle=cS;x.fillRect(0,0,w,h);
  x.fillStyle=cG;x.beginPath();x.moveTo(x0,yb);x.lineTo(xa,y1);x.lineTo(xd,ys);x.lineTo(xr,ys);x.lineTo(xe,yb);x.closePath();x.fill();
  x.strokeStyle=cL;x.lineWidth=1;x.beginPath();x.moveTo(0,yb+.5);x.lineTo(w,yb+.5);x.stroke();
@@ -293,15 +331,15 @@ function edraw(){const r=ec.getBoundingClientRect(),d=devicePixelRatio||1,w=r.wi
  const yl=yb+8,lab=(t,x0,y0,bw)=>{x.fillStyle=cS;x.fillRect(x0,y0,bw,24);x.strokeStyle=cM;x.lineWidth=1.5;x.strokeRect(x0+.5,y0+.5,bw-1,23);x.fillStyle=cT;x.fillText(t,x0+8,y0+16)};
  L.forEach((t,i)=>lab(t,P[i],yl,B[i]));
  lab('SUSTAIN',4,Math.max(y1-6,Math.min(ys-12,yb-30)),x.measureText('SUSTAIN').width+16);
- $('r_at').textContent=Math.round(E.at)+' ms';$('r_dc').textContent=Math.round(E.dc)+' ms';$('r_su').textContent=Math.round(E.su)+'%';$('r_rl').textContent=Math.round(E.rl)+' ms'}
+ $('r_at').textContent=Math.round(V.E.at)+' ms';$('r_dc').textContent=Math.round(V.E.dc)+' ms';$('r_su').textContent=Math.round(V.E.su)+'%';$('r_rl').textContent=Math.round(V.E.rl)+' ms'}
 ec.onpointerdown=e=>{const r=ec.getBoundingClientRect(),w=r.width,h=r.height,px=e.clientX-r.left,py=e.clientY-r.top;
- const c=[['at',Math.abs(px-ex(E.at/1e3,w))],['dc',Math.abs(px-ex(Math.min(TE-E.rl/1e3,(E.at+E.dc)/1e3),w))],['rl',Math.abs(px-ex(TE-E.rl/1e3,w))],['su',Math.abs(py-EY(h,E.su/100))]].sort((a,b)=>a[1]-b[1]);
+ const c=[['at',Math.abs(px-ex(V.E.at/1e3,w))],['dc',Math.abs(px-ex(Math.min(TE-V.E.rl/1e3,(V.E.at+V.E.dc)/1e3),w))],['rl',Math.abs(px-ex(TE-V.E.rl/1e3,w))],['su',Math.abs(py-EY(h,V.E.su/100))]].sort((a,b)=>a[1]-b[1]);
  if(c[0][1]>24)return;eh=c[0][0];ec.setPointerCapture(e.pointerId);emove(e)};
 function emove(e){const r=ec.getBoundingClientRect(),w=r.width,h=r.height,t=et(e.clientX-r.left,w),y=e.clientY-r.top,c=(v,a,b)=>Math.min(Math.max(a,b),Math.max(a,v));
- if(eh==='at'){const td=E.at+E.dc;E.at=c(Math.round(t*1e3),1,60);E.dc=Math.max(5,td-E.at)}
- else if(eh==='dc')E.dc=c(Math.round(t*1e3)-E.at,5,Math.round(TE*1e3)-E.rl-E.at-5);
- else if(eh==='rl')E.rl=c(Math.round((TE-t)*1e3),5,Math.min(400,Math.round(TE*1e3)-E.at-E.dc-5));
- else E.su=Math.min(100,Math.max(0,Math.round((h-40-y)/(h-70)*100)));
+ if(eh==='at'){const td=V.E.at+V.E.dc;V.E.at=c(Math.round(t*1e3),1,60);V.E.dc=Math.max(5,td-V.E.at)}
+ else if(eh==='dc')V.E.dc=c(Math.round(t*1e3)-V.E.at,5,Math.round(TE*1e3)-V.E.rl-V.E.at-5);
+ else if(eh==='rl')V.E.rl=c(Math.round((TE-t)*1e3),5,Math.min(400,Math.round(TE*1e3)-V.E.at-V.E.dc-5));
+ else V.E.su=Math.min(100,Math.max(0,Math.round((h-40-y)/(h-70)*100)));
  edraw();refresh()}
 ec.onpointermove=e=>{if(eh)emove(e)};
 ec.onpointerup=ec.onpointercancel=()=>{eh=null};
@@ -314,28 +352,34 @@ function curve(p,t0,dur){
   o[i]=Math.exp((2*u3-3*u2+1)*y[j]+(u3-2*u2+u)*h*k[j]+(-2*u3+3*u2)*y[j+1]+(u3-u2)*h*k[j+1])}
  return o}
 async function build(S,sr=SR){
- S=S.filter(s=>s.p[0][0]<T);if(!S.length)return null;
+ const solo=voices.some(o=>o.solo&&!o.mute);
+ S=S.filter(s=>{const o=voices[s.v||0];return s.p[0][0]<T&&(solo?o.solo&&!o.mute:!o.mute)});if(!S.length)return null;
  const v=id=>+$(id).value,mx=v('rv')/100,rt=v('rt'),end=Math.max(...S.map(s=>s.p[s.p.length-1][0]))+.06+(mx?rt:0),oc=new OfflineAudioContext(1,Math.ceil(end*sr),sr);
- const{re,im}=coef(wv),pw=oc.createPeriodicWave(re,im),bus=oc.createGain(),dry=oc.createGain();
+ const bus=oc.createGain(),dry=oc.createGain(),pws={},pwOf=i=>pws[i]||(pws[i]=(c=>oc.createPeriodicWave(c.re,c.im))(coef(voices[i])));
  dry.gain.value=1-mx*.5;bus.connect(dry).connect(oc.destination);
  if(mx){const len=Math.ceil(rt*sr),cv=oc.createConvolver(),ir=oc.createBuffer(1,len,sr),id=ir.getChannelData(0),wg=oc.createGain();let z=0;
   for(let i=0;i<len;i++){z+=.6*((Math.random()*2-1)-z);id[i]=z*Math.exp(-6.9*i/len)*Math.min(1,i/(sr*.004))}
   cv.buffer=ir;wg.gain.value=mx;bus.connect(cv).connect(wg).connect(oc.destination)}
  for(const s of S){
-  const t0=s.p[0][0],dur=Math.max(.02,s.p[s.p.length-1][0]-t0),a=Math.min(E.at/1000,dur/2),r=Math.min(E.rl/1000,dur-a),dcy=Math.max(.005,E.dc/1000),sus=E.su/100,te=dur-r,
-   lv=t=>t<a?ss(t/a):t<a+dcy?1+(sus-1)*ss((t-a)/dcy):sus,nE=Math.max(16,Math.ceil(dur*8000)),ga=new Float32Array(nE),lt=lv(te);
-  for(let i=0;i<nE;i++){const t=dur*i/(nE-1);ga[i]=.5*(t>te?lt*(1-ss((t-te)/r)):lv(t))}
-  const o=oc.createOscillator(),g=oc.createGain();o.setPeriodicWave(pw);o.frequency.setValueCurveAtTime(curve(s.p,t0,dur),t0,dur);
+  const vn=s.v||0,vo=voices[vn],Ev=vo.E,t0=s.p[0][0],dur=Math.max(.02,s.p[s.p.length-1][0]-t0),a=Math.min(Ev.at/1000,dur/2),r=Math.min(Ev.rl/1000,dur-a),dcy=Math.max(.005,Ev.dc/1000),sus=Ev.su/100,te=dur-r,
+   lv=t=>t<a?ss(t/a):t<a+dcy?1+(sus-1)*ss((t-a)/dcy):sus,nE=Math.max(16,Math.ceil(dur*8000)),ga=new Float32Array(nE),lt=lv(te),pk=.5*vo.vol/100;
+  for(let i=0;i<nE;i++){const t=dur*i/(nE-1);ga[i]=pk*(t>te?lt*(1-ss((t-te)/r)):lv(t))}
+  const o=oc.createOscillator(),g=oc.createGain();o.setPeriodicWave(pwOf(vn));o.frequency.setValueCurveAtTime(curve(s.p,t0,dur),t0,dur);
   g.gain.value=0;g.gain.setValueCurveAtTime(ga,t0,dur);o.connect(g).connect(bus);o.start(t0);o.stop(t0+dur+.01)
  }
  const b=await oc.startRendering(),d=b.getChannelData(0);let m=0;for(const x of d)m=Math.max(m,Math.abs(x));if(m>0)for(let i=0;i<d.length;i++)d[i]*=.89/m;return b
 }
+const mgain=()=>{if(!mg){mg=ac.createGain();mg.connect(ac.destination)}mg.gain.value=Math.pow(+$('pv').value/100,2);return mg};
+function rng(b){const d=b.duration,i=Math.min(rIn,Math.max(0,d-.02)),o=rOut==null?d:Math.min(rOut,d);return[i,Math.max(i+.02,o)]}
 async function play(){
  const id=++pid;stopSrc();
  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
  const b=await build(view(),ac.sampleRate);if(!b||id!==pid)return;
- const pb=looping?lp(b):b;src=ac.createBufferSource();src.buffer=pb;src.loop=looping;src.connect(ac.destination);src.start();pst=ac.currentTime;pdur=pb.duration;
- const tick=()=>{if(!src)return;const e=ac.currentTime-pst;if(!looping&&e>pdur){ph=-1;src=null;draw();return}ph=looping?e%pdur:e;if(T>VS&&(ph<V0||ph>V0+VS))setV0(Math.floor(ph/VS)*VS);draw();raf=requestAnimationFrame(tick)};tick()
+ const pb=looping?lp(b):b,[i,o]=rng(pb);
+ src=ac.createBufferSource();src.buffer=pb;src.connect(mgain());
+ if(looping){src.loop=true;src.loopStart=i;src.loopEnd=o;src.start(0,i)}else src.start(0,i,o-i);
+ pst=ac.currentTime;pin=i;pdur=o-i;
+ const tick=()=>{if(!src)return;const e=ac.currentTime-pst;if(!looping&&e>pdur){ph=-1;src=null;draw();return}ph=pin+(looping?e%pdur:e);if(T>VS&&(ph<V0||ph>V0+VS))setV0(Math.floor(ph/VS)*VS);draw();raf=requestAnimationFrame(tick)};tick()
 }
 function lp(b){const n=Math.round(T*b.sampleRate),o=ac.createBuffer(1,n,b.sampleRate),d=o.getChannelData(0),s=b.getChannelData(0);for(let i=0;i<s.length;i++)d[i%n]+=s[i];for(let i=0;i<n;i++)d[i]=Math.max(-1,Math.min(1,d[i]));return o}
 function stopSrc(){try{src&&src.stop()}catch(e){}src=null;cancelAnimationFrame(raf);ph=-1;draw()}
@@ -343,16 +387,20 @@ function refresh(){if(!looping||!src)return;clearTimeout(rtm);rtm=setTimeout(swa
 async function swap(){
  const old=src,b=await build(view(),ac.sampleRate);if(!looping||!old||old!==src)return;
  if(!b){pid++;stopSrc();return}
- const pb=lp(b),o=Math.min(((ac.currentTime-pst)%pdur+pdur)%pdur,pb.duration-.001),n=ac.createBufferSource();
- n.buffer=pb;n.loop=true;n.connect(ac.destination);n.start(0,o);try{old.stop()}catch(e){}src=n;pst=ac.currentTime-o;pdur=pb.duration
+ const pb=lp(b),[i,o]=rng(pb),e=(ac.currentTime-pst)%pdur,pos=Math.min(o-.001,Math.max(i,pin+e)),n=ac.createBufferSource();
+ n.buffer=pb;n.loop=true;n.loopStart=i;n.loopEnd=o;n.connect(mgain());n.start(0,pos);try{old.stop()}catch(x){}src=n;pin=i;pdur=o-i;pst=ac.currentTime-(pos-i)
 }
 $('play').onclick=()=>{$('st').textContent='';play()};
 $('stop').onclick=()=>{pid++;stopSrc()};
-$('loop').onclick=()=>{looping=!looping;$('loop').className=looping?'on':'';if(looping&&src)play();else if(src)src.loop=false};
+$('loop').onclick=()=>{looping=!looping;$('loop').className=looping?'on':'';
+ if(looping&&src)play();else if(src){const e=(ac.currentTime-pst)%pdur;src.loop=false;try{src.stop(ac.currentTime+pdur-e)}catch(x){}pst=ac.currentTime-e}};
+$('rin').onclick=()=>{const o=rOut==null?T:rOut;if(tc>=o-.02){$('st').textContent='Out より前に';return}rIn=tc;$('st').textContent='';draw();refresh()};
+$('rout').onclick=()=>{if(tc<=rIn+.02){$('st').textContent='In より後に';return}rOut=tc>=T?null:tc;$('st').textContent='';draw();refresh()};
+$('rfl').onclick=()=>{rIn=0;rOut=null;$('st').textContent='';draw();refresh()};
 function vbar(){const b=$('vs');b.textContent='';if(!vars.length)return;['Original',1,2,3,4].forEach((l,i)=>{const e=document.createElement('button');e.textContent=l;e.className=i-1===cur?'on':'';e.onclick=()=>{cur=i-1;vbar();draw();play()};b.append(e)})}
 $('vr').onclick=()=>{
  if(!base.length)return;const sp=+$('sp').value/100,R=a=>(Math.random()*2-1)*a*sp;
- vars=[0,1,2,3].map(()=>{const ts=1+R(.12),pf=1+R(.08);return base.map(s=>{const o=R(.03),q=1+R(.02);return{p:s.p.map(([t,f])=>[Math.max(0,t*ts+o),Math.min(FMAX,Math.max(FMIN,f*pf*q*(1+R(.012))))])}})});
+ vars=[0,1,2,3].map(()=>{const ts=1+R(.12),pf=1+R(.08);return base.map(s=>{const o=R(.03),q=1+R(.02);return{v:s.v||0,p:s.p.map(([t,f])=>[Math.max(0,t*ts+o),Math.min(FMAX,Math.max(FMIN,f*pf*q*(1+R(.012))))])}})});
  cur=0;sel=new Set();vbar();draw();play()
 };
 const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -379,22 +427,28 @@ $('exp').onclick=async()=>{
  if(!fs.length)return;
  try{await saveFile('bird_voice.zip',zip(fs));st.textContent='保存した'}catch(e){st.textContent=e&&e.code==='declined'?'保存をやめた':'保存できなかった'}
 };
-const PK=['hm','rv','rt','sp'];
+const PK=['rv','rt','sp'];
 $('sv').onclick=async()=>{const st=$('st');
- const rp=a=>a.map(x=>({p:x.p.map(([t,f])=>[+t.toFixed(4),+f.toFixed(1)])})),o={v:1,T,wave:wv,hb:hb.map(x=>+x.toFixed(3)),env:{...E},par:{},strokes:rp(base),vars:vars.map(rp)};
+ const rp=a=>a.map(x=>({p:x.p.map(([t,f])=>[+t.toFixed(4),+f.toFixed(1)]),v:x.v||0})),
+  o={v:2,T,vi,rin:rIn,rout:rOut,voices:voices.map(q=>({wv:q.wv,hb:q.hb.map(x=>+x.toFixed(3)),hm:q.hm,E:{...q.E},vol:q.vol,mute:q.mute,solo:q.solo})),par:{},strokes:rp(base),vars:vars.map(rp)};
  PK.forEach(k=>o.par[k]=+$(k).value);
  try{await saveFile('bird_voice.json',JSON.stringify(o),'application/json');st.textContent='保存した'}catch(e){st.textContent=e&&e.code==='declined'?'保存をやめた':'保存できなかった'}};
 $('ld').onclick=()=>$('fl').click();
 $('fl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{const o=JSON.parse(await f.text()),ok=a=>Array.isArray(a)?a.map(s=>({p:(s.p||[]).filter(q=>Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])).map(q=>[Math.max(0,+q[0]),Math.min(FMAX,Math.max(FMIN,+q[1]))])})).filter(s=>s.p.length>1):[];
+ try{const o=JSON.parse(await f.text()),WV=['sine','tri','square','saw','pulse','custom'],
+   ok=a=>Array.isArray(a)?a.map(s=>({v:Math.min(3,Math.max(0,(+s.v)|0)),p:(s.p||[]).filter(q=>Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])).map(q=>[Math.max(0,+q[0]),Math.min(FMAX,Math.max(FMIN,+q[1]))])})).filter(s=>s.p.length>1):[],
+   fill=(t,q)=>{if(WV.includes(q.wv))t.wv=q.wv;if(Array.isArray(q.hb)&&q.hb.length===16&&q.hb.every(x=>isFinite(x)))t.hb=q.hb.map(x=>Math.min(1,Math.max(0,+x)));
+    if(isFinite(q.hm))t.hm=Math.min(100,Math.max(0,+q.hm));const E2=q.E||q.env;if(E2)for(const k of ['at','dc','su','rl'])if(isFinite(E2[k]))t.E[k]=+E2[k];
+    if(isFinite(q.vol))t.vol=Math.min(100,Math.max(0,+q.vol));t.mute=!!q.mute;t.solo=!!q.solo};
   if(!Array.isArray(o.strokes))throw 0;
   base=ok(o.strokes);vars=Array.isArray(o.vars)?o.vars.map(ok).filter(v=>v.length):[];cur=-1;sel=new Set();
   if(isFinite(o.T)){setT(Math.min(10,Math.max(.5,+o.T)));$('ln').value=T;tc=Math.min(tc,T)}
-  if(Array.isArray(o.hb)&&o.hb.length===16&&o.hb.every(x=>isFinite(x)))hb=o.hb.map(x=>Math.min(1,Math.max(0,+x)));
-  if(o.env)for(const k of ['at','dc','su','rl'])if(isFinite(o.env[k]))E[k]=+o.env[k];
-  if(['sine','tri','square','saw','pulse','custom'].includes(o.wave)){wv=o.wave;document.querySelectorAll('#wv button').forEach(x=>x.className=x.dataset.w===wv?'on':'')}
+  for(let i=0;i<4;i++)voices[i]=mkV();
+  if(Array.isArray(o.voices)&&o.voices.length)o.voices.slice(0,4).forEach((q,i)=>fill(voices[i],q||{}));
+  else fill(voices[0],{wv:o.wave,hb:o.hb,hm:o.par&&o.par.hm,env:o.env});
+  vi=isFinite(o.vi)?Math.min(3,Math.max(0,o.vi|0)):0;rIn=isFinite(o.rin)?Math.max(0,+o.rin):0;rOut=o.rout!=null&&isFinite(o.rout)?+o.rout:null;
   PK.forEach(k=>{if(o.par&&isFinite(o.par[k]))$(k).value=o.par[k]});
-  sync();vbar();commit();draw();wdraw();edraw();$('st').textContent='読み込んだ'}catch(x){$('st').textContent='読み込めなかった'}};
+  vset();vbar();commit();$('st').textContent='読み込んだ'}catch(x){$('st').textContent='読み込めなかった'}};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{draw();wdraw();edraw()});
 addEventListener('selectstart',e=>{const t=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement;if(t&&t.tagName==='INPUT')return;e.preventDefault()});
 addEventListener('contextmenu',e=>{if(e.target&&e.target.tagName==='CANVAS')e.preventDefault()});
@@ -416,10 +470,20 @@ function ytLoad(){
  st.textContent='';const o=$('yo');o.href='https://youtu.be/'+r.id+(r.t?'?t='+r.t:'');o.style.display='inline';
  try{localStorage.setItem('bv_yt',$('yu').value.trim())}catch(e){}
 }
-$('yl').onclick=ytLoad;$('yu').onkeydown=e=>{if(e.key==='Enter')ytLoad()};
+function ytUnload(){$('yw').textContent='';$('yo').style.display='none';$('yst').textContent='';$('yu').value='';try{localStorage.removeItem('bv_yt')}catch(e){}}
+$('yl').onclick=ytLoad;$('yx').onclick=ytUnload;$('yu').onkeydown=e=>{if(e.key==='Enter')ytLoad()};
 document.querySelectorAll('#yz button').forEach(b=>b.onclick=()=>{$('yw').className=b.dataset.z;document.querySelectorAll('#yz button').forEach(x=>x.className=x===b?'on':'')});
 try{const v=localStorage.getItem('bv_yt');if(v){$('yu').value=v;ytLoad()}}catch(e){}
-sync();size();ubtn();setV0(0);
+function vlabels(){document.querySelectorAll('#vb button').forEach((b,i)=>{const o=voices[i];b.textContent='ABCD'[i]+(o.mute?' M':'')+(o.solo?' S':'');b.className=i===vi?'on':''})}
+function vset(){V=voices[vi];vlabels();$('hm').value=V.hm;$('vl').value=V.vol;sync();
+ document.querySelectorAll('#wv button').forEach(x=>x.className=x.dataset.w===V.wv?'on':'');
+ $('vmu').className=V.mute?'on':'';$('vso').className=V.solo?'on':'';draw();wdraw();edraw()}
+document.querySelectorAll('#vb button').forEach(b=>b.onclick=()=>{vi=+b.dataset.i;vset()});
+$('vmu').onclick=()=>{V.mute=!V.mute;vset();refresh()};
+$('vso').onclick=()=>{V.solo=!V.solo;vset();refresh()};
+$('vas').onclick=()=>{const hit=base.filter(s=>s.p.some(q=>sel.has(q)));if(!hit.length){$('st').textContent='選択なし';return}
+ if(vars.length)reset();hit.forEach(s=>s.v=vi);$('st').textContent=hit.length+'本を'+'ABCD'[vi]+'にした';commit();draw()};
+sync();size();ubtn();setV0(0);vlabels();
 </script>
 </body>
 </html>
