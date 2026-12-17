@@ -18,6 +18,7 @@
 | `uguisu.json` | ウグイス |
 | `sankouchou.json` | サンコウチョウ |
 | `joubitaki.json` | ジョウビタキ |
+| `komadori.json` | コマドリ |
 | `suzume.json` | スズメ（まだ似ていない。濁りが足りない） |
 
 ツールの「Load」でこの JSON を読み込むと、続きから直せる。
