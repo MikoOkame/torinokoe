@@ -42,6 +42,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height
 input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
 input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);border:0}
 #st{color:var(--rule)}
+.cr{margin-top:28px;padding-top:10px;border-top:1px solid var(--rule);color:var(--rule);font-size:.8rem;text-align:center}
 </style>
 </head>
 <body>
@@ -52,7 +53,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 <p class="rd" id="rd"></p>
 
 <section class="g"><h2>描く</h2>
-<div class="row"><span class="wv" id="tl"><button class="on" data-m="pen">Pen</button><button data-m="line">Line</button><button data-m="flat">Flat</button><button data-m="erase">Eraser</button><button data-m="sel">Select</button><button data-m="move">Move</button></span></div>
+<div class="row"><span class="wv" id="tl"><button class="on" data-m="pen">Pen</button><button data-m="line">Line</button><button data-m="flat">Flat</button><button data-m="erase">Eraser</button><button id="del">Delete</button><button data-m="sel">Select</button><button data-m="move">Move</button></span></div>
 <div class="row"><span class="seg" id="mm"><button class="on" data-k="free" title="好きな向きに動かす">Free</button><button data-k="snap" title="縦か横のどちらかだけに動かす">Snap</button></span></div>
 <div class="ln"><label for="ln">Length</label><input id="ln" type="range" min="0.5" max="10" step="0.1" value="1.7" data-u=" s"><output></output></div>
 </section>
@@ -71,6 +72,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 
 <section class="g"><h2>再生</h2>
 <div class="row"><button class="pri" id="play">Play</button><button id="stop">Stop</button><button id="loop">Loop</button></div>
+<div class="ln"><label for="pv">Playback</label><input id="pv" type="range" min="0" max="100" value="100" data-u="%"><output></output></div>
 </section>
 
 <section class="g"><h2>バリエーション</h2>
@@ -94,6 +96,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 <section class="g"><h2>ファイル</h2>
 <div class="row"><button id="exp">Export WAV</button><button id="sv">Save</button><button id="ld">Load</button><input id="fl" type="file" accept=".json,application/json" hidden><span id="st"></span></div>
 </section>
+<footer class="cr">©2026 丘芽美湖（Miko Okame）</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),SR=44100,FMIN=300,FMAX=16000,LR=Math.log(FMAX/FMIN),RT=22;
@@ -128,7 +131,7 @@ function draw(){
  const pv=mode==='sel'||mode==='move';
  for(const s of vw)for(const q of s.p){const on=sel.has(q);if(!pv&&!on)continue;const x=X(q[0]),y=Y(q[1]);cx.fillStyle=on?cM:cS;cx.strokeStyle=on?cM:cT;cx.lineWidth=1;cx.fillRect(x-3,y-3,6,6);cx.strokeRect(x-2.5,y-2.5,5,5)}
  if(mq){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(Math.min(mq[0][0],mq[1][0])+.5,Math.min(mq[0][1],mq[1][1])+.5,Math.abs(mq[1][0]-mq[0][0]),Math.abs(mq[1][1]-mq[0][1]))}
- if(ep){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(ep[0]-12,ep[1]-12,24,24)}
+ if(ep){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(ep[0]-3,ep[1]-3,6,6)}
  if(ph>=0){cx.strokeStyle=cT;cx.lineWidth=1;const x=Math.round(X(ph))+.5;cx.beginPath();cx.moveTo(x,RT);cx.lineTo(x,H);cx.stroke()}
  const px=Math.round(X(tc))+.5,tx=tc.toFixed(2)+'s',tw=cx.measureText(tx).width+10,fx=Math.min(W-tw,Math.max(0,px-tw/2));
  cx.strokeStyle=cM;cx.lineWidth=1;cx.beginPath();cx.moveTo(px,RT);cx.lineTo(px,H);cx.stroke();cx.fillStyle=cM;cx.fillRect(fx,0,tw,RT);cx.fillStyle=cS;cx.fillText(tx,fx+5,RT-7)
@@ -138,19 +141,23 @@ function ubtn(){$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1}
 function commit(){hist=hist.slice(0,hi+1);hist.push(snap());if(hist.length>80)hist.shift();hi=hist.length-1;ubtn();refresh()}
 function jump(d){const n=hi+d;if(n<0||n>=hist.length)return;hi=n;base=JSON.parse(hist[hi]).map(p=>({p}));sel=new Set();reset();ubtn();draw();refresh()}
 function reset(){vars=[];cur=-1;vbar();$('st').textContent=''}
+function addPt(q){const x=X(q[0]),y=Y(q[1]);let best=null,bd=14;
+ for(const s of base)for(let i=0;i<s.p.length-1;i++){const a=s.p[i],b=s.p[i+1],ax=X(a[0]),ay=Y(a[1]),dx=X(b[0])-ax,dy=Y(b[1])-ay,l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0,d=Math.hypot(x-ax-u*dx,y-ay-u*dy);if(d<bd&&u>.02&&u<.98){bd=d;best={s,i,u,a,b}}}
+ if(!best)return false;const{s,i,u,a,b}=best,n=[a[0]+(b[0]-a[0])*u,Math.exp(Math.log(a[1])+(Math.log(b[1])-Math.log(a[1]))*u)];
+ s.p.splice(i+1,0,n);sel=new Set([n]);return true}
 function smooth(s){const f=s.p.map(a=>Math.log(a[1]));for(let k=0;k<2;k++)for(let i=1;i<f.length-1;i++)f[i]=(f[i-1]+2*f[i]+f[i+1])/4;s.p.forEach((a,i)=>a[1]=Math.exp(f[i]))}
 function rdp(p,e){if(p.length<3)return p;const a=p[0],b=p[p.length-1],A=[X(a[0]),Y(a[1])],B=[X(b[0]),Y(b[1])];let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=sd(X(p[i][0]),Y(p[i][1]),A,B);if(d>m){m=d;k=i}}return m>e?[...rdp(p.slice(0,k+1),e).slice(0,-1),...rdp(p.slice(k),e)]:[a,b]}
 function fix(s){s.p.sort((a,b)=>a[0]-b[0]);for(let i=1;i<s.p.length;i++)if(s.p[i][0]<=s.p[i-1][0])s.p[i][0]=s.p[i-1][0]+.001}
 function nearest(x,y){let b=null,bd=22;for(const s of base)for(const q of s.p){const d=Math.hypot(X(q[0])-x,Y(q[1])-y);if(d<bd){bd=d;b=q}}return b}
 function segIn(a,b,x0,x1,y0,y1){const ax=X(a[0]),ay=Y(a[1]),bx=X(b[0]),by=Y(b[1]),n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true}return false}
 function erase(e){
- const[x,y]=cp(e),R=12,out=[];let hit=false;
+ const[x,y]=cp(e),R=3,out=[];let hit=false;
  for(const s of base){
   const px=s.p.map(([t,f])=>[X(t),Y(f)]);let near=false;
   for(let i=0;i<px.length-1&&!near;i++)near=sd(x,y,px[i],px[i+1])<R;
   if(!near){out.push(s);continue}
   hit=true;const q=[];
-  s.p.forEach((a,i)=>{q.push(a);if(i<s.p.length-1){const b=s.p[i+1],d=Math.hypot(X(b[0])-X(a[0]),Y(b[1])-Y(a[1])),n=Math.ceil(d/4);for(let k=1;k<n;k++){const u=k/n;q.push([a[0]+(b[0]-a[0])*u,Math.exp(Math.log(a[1])+(Math.log(b[1])-Math.log(a[1]))*u)])}}});
+  s.p.forEach((a,i)=>{q.push(a);if(i<s.p.length-1){const b=s.p[i+1],d=Math.hypot(X(b[0])-X(a[0]),Y(b[1])-Y(a[1])),n=Math.ceil(d/1.5);for(let k=1;k<n;k++){const u=k/n;q.push([a[0]+(b[0]-a[0])*u,Math.exp(Math.log(a[1])+(Math.log(b[1])-Math.log(a[1]))*u)])}}});
   let run=[];const fl=()=>{if(run.length>1)out.push({p:run,d:1});run=[]};
   for(const a of q){if(Math.hypot(X(a[0])-x,Y(a[1])-y)<R)fl();else run.push(a)}fl()
  }
@@ -171,7 +178,7 @@ cvs.onpointermove=e=>{
  if(tcd){setTc(x);return}
  if(erasing){erase(e);ep=[x,y];draw();return}
  if(mq){mq[1]=[x,y];draw();return}
- if(mvs){let dx=x-mvs.x,dy=y-mvs.y;if(snapOn){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}if(dx||dy)mvs.m=true;
+ if(mvs){let dx=x-mvs.x,dy=y-mvs.y;if(snapOn||e.shiftKey){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}if(dx||dy)mvs.m=true;
   mvs.o.forEach(([q,t,f])=>{q[0]=Math.min(T,Math.max(0,t+dx/W*VS));q[1]=Math.min(FMAX,Math.max(FMIN,f*Math.exp(-dy/(H-RT)*LR)))});
   mvs.ss.forEach(fix);refresh();const q0=mvs.o[0][0];$('rd').textContent=nm(q0[1])+'　'+Math.round(q0[1])+' Hz　'+q0[0].toFixed(2)+' s';draw();return}
  if(!drawing){if(e.pointerType==='mouse'&&y>=RT){const h=pt(e);$('rd').textContent=nm(h[1])+'　'+Math.round(h[1])+' Hz　'+h[0].toFixed(2)+' s'}return}
@@ -190,10 +197,10 @@ cvs.onpointerup=cvs.onpointercancel=()=>{
   info();draw();return}
  if(mvs){const m=mvs.m;mvs=null;info();if(m)commit();draw();return}
  if(!drawing)return;
- if(drawing.p.length<2)base.pop();else{if(mode==='pen'){smooth(drawing);drawing.p=rdp(drawing.p,2)}delete drawing.a;commit()}
+ if(drawing.p.length<2){base.pop();if(mode==='pen'&&addPt(drawing.p[0]))commit()}else{if(mode==='pen'){smooth(drawing);drawing.p=rdp(drawing.p,2)}delete drawing.a;commit()}
  drawing=null;$('rd').textContent='';draw()
 };
-document.querySelectorAll('#tl button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tl button').forEach(x=>x.className=x===b?'on':'');draw()});
+document.querySelectorAll('#tl button[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#tl button[data-m]').forEach(x=>x.className=x===b?'on':'');draw()});
 document.querySelectorAll('#mm button').forEach(b=>b.onclick=()=>{snapOn=b.dataset.k==='snap';document.querySelectorAll('#mm button').forEach(x=>x.className=x===b?'on':'')});
 $('undo').onclick=()=>jump(-1);
 $('redo').onclick=()=>jump(1);
@@ -219,9 +226,14 @@ function doPaste(){
 function oct(d){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)return;const k=Math.pow(2,d/12);
  if(ps.some(q=>q[1]*k<FMIN||q[1]*k>FMAX)){$('st').textContent='音域の外';return}
  if(vars.length)reset();ps.forEach(q=>q[1]*=k);$('st').textContent='';commit();draw();info()}
+function doDel(){if(!sel.size){$('st').textContent='選択なし';return}
+ if(vars.length)reset();const out=[];
+ base.forEach(s=>{const r=s.p.filter(q=>!sel.has(q));if(r.length>1)out.push({p:r})});
+ base=out;sel=new Set();$('st').textContent='';commit();draw();info()}
+$('del').onclick=doDel;
 $('copy').onclick=doCopy;$('cut').onclick=doCut;$('paste').onclick=doPaste;
 let nst=.01;
-function nudge(d){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)return;const dt=d*nst;
+function nudge(d,st){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)return;const dt=d*(st||nst);
  if(ps.some(q=>q[0]+dt<0||q[0]+dt>T)){$('st').textContent='端に当たった';return}
  if(vars.length)reset();ps.forEach(q=>q[0]+=dt);const pset=new Set(ps);base.filter(s=>s.p.some(q=>pset.has(q))).forEach(fix);
  $('st').textContent='';commit();draw();info()}
@@ -229,13 +241,18 @@ $('nl').onclick=()=>nudge(-1);$('nr').onclick=()=>nudge(1);
 document.querySelectorAll('#ns button').forEach(b=>b.onclick=()=>{nst=+b.dataset.v;document.querySelectorAll('#ns button').forEach(x=>x.className=x===b?'on':'')});
 $('od').onclick=()=>oct(-12);$('ou').onclick=()=>oct(12);$('sd').onclick=()=>oct(-1);$('su').onclick=()=>oct(1);
 addEventListener('keydown',e=>{
- if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const t=e.target;
- if(t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type!=='range')))return;
- const k=e.key.toLowerCase();
- if(k==='z')jump(e.shiftKey?1:-1);else if(k==='y')jump(1);else if(k==='x')doCut();else if(k==='c')doCopy();else if(k==='v')doPaste();else return;
+ const t=e.target;if(t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type!=='range')))return;
+ if(e.ctrlKey||e.metaKey){if(e.altKey)return;const k=e.key.toLowerCase();
+  if(k==='z')jump(e.shiftKey?1:-1);else if(k==='y')jump(1);else if(k==='x')doCut();else if(k==='c')doCopy();else if(k==='v')doPaste();else return;
+  e.preventDefault();return}
+ if(!sel.size)return;
+ if(e.key==='Delete'||e.key==='Backspace'){doDel();e.preventDefault();return}
+ if(t&&t.tagName==='INPUT')return;
+ const k=e.key;
+ if(k==='ArrowUp')oct(1);else if(k==='ArrowDown')oct(-1);else if(k==='ArrowLeft')nudge(-1,.01);else if(k==='ArrowRight')nudge(1,.01);else return;
  e.preventDefault()});
 function sync(){document.querySelectorAll('input[type=range]').forEach(i=>i.nextElementSibling.textContent=i.value+i.dataset.u)}
-document.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{sync();if(i.id==='ln'){setT(+i.value);tc=Math.min(tc,T)}if(i.id==='hm')wdraw();refresh()});
+document.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{sync();if(i.id==='ln'){setT(+i.value);tc=Math.min(tc,T)}if(i.id==='hm')wdraw();if(i.id==='pv'&&mg)mg.gain.value=Math.pow(+i.value/100,2);refresh()});
 document.querySelectorAll('#wv button').forEach(b=>b.onclick=()=>{if(b.dataset.w==='custom'&&wv!=='custom')hbFrom();wv=b.dataset.w;wdraw();refresh();document.querySelectorAll('#wv button').forEach(x=>x.className=x===b?'on':'')});
 function coef(w){const re=new Float32Array(32),im=new Float32Array(32);
  if(w==='custom'){for(let n=1;n<=16;n++)im[n]=hb[n-1];return{re,im}}
@@ -317,11 +334,13 @@ async function build(S,sr=SR){
  }
  const b=await oc.startRendering(),d=b.getChannelData(0);let m=0;for(const x of d)m=Math.max(m,Math.abs(x));if(m>0)for(let i=0;i<d.length;i++)d[i]*=.89/m;return b
 }
+let mg=null;
+const mgain=()=>{if(!mg){mg=ac.createGain();mg.connect(ac.destination)}mg.gain.value=Math.pow(+$('pv').value/100,2);return mg};
 async function play(){
  const id=++pid;stopSrc();
  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
  const b=await build(view(),ac.sampleRate);if(!b||id!==pid)return;
- const pb=looping?lp(b):b;src=ac.createBufferSource();src.buffer=pb;src.loop=looping;src.connect(ac.destination);src.start();pst=ac.currentTime;pdur=pb.duration;
+ const pb=looping?lp(b):b;src=ac.createBufferSource();src.buffer=pb;src.loop=looping;src.connect(mgain());src.start();pst=ac.currentTime;pdur=pb.duration;
  const tick=()=>{if(!src)return;const e=ac.currentTime-pst;if(!looping&&e>pdur){ph=-1;src=null;draw();return}ph=looping?e%pdur:e;if(T>VS&&(ph<V0||ph>V0+VS))setV0(Math.floor(ph/VS)*VS);draw();raf=requestAnimationFrame(tick)};tick()
 }
 function lp(b){const n=Math.round(T*b.sampleRate),o=ac.createBuffer(1,n,b.sampleRate),d=o.getChannelData(0),s=b.getChannelData(0);for(let i=0;i<s.length;i++)d[i%n]+=s[i];for(let i=0;i<n;i++)d[i]=Math.max(-1,Math.min(1,d[i]));return o}
@@ -331,7 +350,7 @@ async function swap(){
  const old=src,b=await build(view(),ac.sampleRate);if(!looping||!old||old!==src)return;
  if(!b){pid++;stopSrc();return}
  const pb=lp(b),o=Math.min(((ac.currentTime-pst)%pdur+pdur)%pdur,pb.duration-.001),n=ac.createBufferSource();
- n.buffer=pb;n.loop=true;n.connect(ac.destination);n.start(0,o);try{old.stop()}catch(e){}src=n;pst=ac.currentTime-o;pdur=pb.duration
+ n.buffer=pb;n.loop=true;n.connect(mgain());n.start(0,o);try{old.stop()}catch(e){}src=n;pst=ac.currentTime-o;pdur=pb.duration
 }
 $('play').onclick=()=>{$('st').textContent='';play()};
 $('stop').onclick=()=>{pid++;stopSrc()};
