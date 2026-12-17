@@ -11,13 +11,13 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#151a18;--ink:#dfe3d3;--rule:#5b6559;--sea:#0d1415;--grid:#25302f;--lab:#6d807e;color-scheme:dark}}
 :root[data-theme="dark"]{--paper:#151a18;--ink:#dfe3d3;--rule:#5b6559;--sea:#0d1415;--grid:#25302f;--lab:#6d807e;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box;border-radius:0}
+*{box-sizing:border-box;border-radius:0;touch-action:manipulation}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.7 "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
 main{max-width:720px;margin:0 auto;padding:20px 18px 48px}
 h1{font-size:1.6rem;font-weight:600;letter-spacing:.12em;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid var(--ink)}
 .cv{box-shadow:0 0 0 4px var(--paper),0 0 0 5px var(--ink);margin:6px 5px 0}
-canvas{display:block;width:100%;height:290px;touch-action:none;cursor:crosshair}
-#sb{display:none;position:relative;height:18px;border:1px solid var(--ink);margin:12px 5px 0;touch-action:none;cursor:ew-resize}#th{position:absolute;top:0;bottom:0;background:var(--ink)}
+canvas{display:block;width:100%;height:290px;touch-action:pinch-zoom;cursor:crosshair}
+#sb{display:none;position:relative;height:18px;border:1px solid var(--ink);margin:12px 5px 0;touch-action:pinch-zoom;cursor:ew-resize}#th{position:absolute;top:0;bottom:0;background:var(--ink)}
 .rd{margin:12px 0 0;min-height:1.7em;font-variant-numeric:tabular-nums;color:var(--rule)}
 .g{border-top:1px solid var(--rule);margin-top:16px;padding-top:8px}
 .g h2{margin:0 0 4px;font-size:.8rem;font-weight:400;letter-spacing:.3em;color:var(--rule)}
@@ -75,6 +75,10 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 
 <section class="g"><h2>音程</h2>
 <div class="row"><button id="od">Oct −</button><button id="ou">Oct +</button><span class="gap"></span><button id="sd">Semi −</button><button id="su">Semi +</button></div>
+</section>
+
+<section class="g"><h2>位置</h2>
+<div class="row"><button id="nl">← Nudge</button><button id="nr">Nudge →</button><span class="gap"></span><span class="seg" id="ns"><button data-v="0.001">1 ms</button><button class="on" data-v="0.01">10 ms</button><button data-v="0.05">50 ms</button></span></div>
 </section>
 
 <section class="g"><h2>再生</h2>
@@ -229,6 +233,13 @@ function oct(d){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)re
  if(ps.some(q=>q[1]*k<FMIN||q[1]*k>FMAX)){$('st').textContent='音域の外';return}
  if(vars.length)reset();ps.forEach(q=>q[1]*=k);$('st').textContent='';commit();draw();info()}
 $('copy').onclick=doCopy;$('cut').onclick=doCut;$('paste').onclick=doPaste;
+let nst=.01;
+function nudge(d){const ps=sel.size?[...sel]:base.flatMap(s=>s.p);if(!ps.length)return;const dt=d*nst;
+ if(ps.some(q=>q[0]+dt<0||q[0]+dt>T)){$('st').textContent='端に当たった';return}
+ if(vars.length)reset();ps.forEach(q=>q[0]+=dt);const pset=new Set(ps);base.filter(s=>s.p.some(q=>pset.has(q))).forEach(fix);
+ $('st').textContent='';commit();draw();info()}
+$('nl').onclick=()=>nudge(-1);$('nr').onclick=()=>nudge(1);
+document.querySelectorAll('#ns button').forEach(b=>b.onclick=()=>{nst=+b.dataset.v;document.querySelectorAll('#ns button').forEach(x=>x.className=x===b?'on':'')});
 $('od').onclick=()=>oct(-12);$('ou').onclick=()=>oct(12);$('sd').onclick=()=>oct(-1);$('su').onclick=()=>oct(1);
 addEventListener('keydown',e=>{
  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const t=e.target;
