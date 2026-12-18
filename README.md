@@ -19,6 +19,6 @@
 | `sankouchou.json` | サンコウチョウ |
 | `joubitaki.json` | ジョウビタキ |
 | `komadori.json` | コマドリ |
-| `suzume.json` | スズメ（まだ似ていない。濁りが足りない） |
+| `suzume.json` | スズメ（12/18、濁りのつまみを使った版。今のところ一番いい） |
 
 ツールの「Load」でこの JSON を読み込むと、続きから直せる。
