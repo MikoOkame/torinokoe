@@ -102,7 +102,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 </section>
 
 <section class="g"><h2>音色</h2>
-<div class="row"><span class="seg" id="vb"><button class="on" data-i="0">A</button><button data-i="1">B</button><button data-i="2">C</button><button data-i="3">D</button></span><button id="vas">Assign</button><button id="vmu">Mute</button><button id="vso">Solo</button></div>
+<div class="row"><span class="seg" id="vb"><button class="on" data-i="0">A</button><button data-i="1">B</button><button data-i="2">C</button><button data-i="3">D</button></span><button id="vas">Assign</button><button id="vmu">Mute</button><button id="vso">Solo</button><button id="vrs">Reset Unused</button></div>
 <div class="ln"><label for="vl">Volume</label><input id="vl" type="range" min="0" max="100" value="100" data-u="%"><output></output></div>
 <div class="ln"><span>Wave</span><div class="wv" id="wv"><button class="on" data-w="sine">Sine</button><button data-w="tri">Triangle</button><button data-w="square">Square</button><button data-w="saw">Saw</button><button data-w="pulse">Pulse</button><button data-w="custom">Custom</button></div><span></span></div>
 <div class="ln"><span>Shape</span><canvas id="wc"></canvas><span></span></div>
@@ -506,6 +506,9 @@ $('vmu').onclick=()=>{V.mute=!V.mute;vset();refresh()};
 $('vso').onclick=()=>{V.solo=!V.solo;vset();refresh()};
 $('vas').onclick=()=>{const hit=base.filter(s=>s.p.some(q=>sel.has(q)));if(!hit.length){$('st').textContent='選択なし';return}
  if(vars.length)reset();hit.forEach(s=>s.v=vi);$('st').textContent=hit.length+'本を'+'ABCD'[vi]+'にした';commit();draw()};
+$('vrs').onclick=()=>{const used=new Set(base.map(s=>s.v||0)),r=[];
+ voices.forEach((o,i)=>{if(!used.has(i)){Object.assign(o,mkV());r.push('ABCD'[i])}});
+ $('st').textContent=r.length?r.join('・')+'を戻した':'使っていない音色はない';vset();refresh()};
 sync();size();ubtn();setV0(0);vlabels();
 </script>
 </body>
