@@ -129,7 +129,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 <script>
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const $=id=>document.getElementById(id),SR=44100,FMIN=300,FMAX=16000,LR=Math.log(FMAX/FMIN),RT=22;
-let T=1.7,V0=0,VS=1.7,base=[],vars=[],cur=-1,ph=-1,drawing=null,mode='pen',snapOn=false,erasing=false,edited=false,ep=null,sel=new Set(),clip=null,mq=null,mvs=null,tcd=false,tc=0,W=0,H=0,ac,src,raf,dl=null,eh=null,hl=null,hist=['[]'],hi=0;
+let T=1.7,V0=0,VS=1.7,base=[],vars=[],cur=-1,ph=-1,drawing=null,mode='pen',snapOn=false,erasing=false,edited=false,ep=null,sel=new Set(),clip=null,mq=null,mvs=null,tf=null,tcd=false,tc=0,W=0,H=0,ac,src,raf,dl=null,eh=null,hl=null,hist=['[]'],hi=0;
 const mkV=()=>({wv:'sine',hb:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hm:20,E:{at:6,dc:80,su:100,rl:30},vol:100,mute:false,solo:false,ru:0,rr:180,ji:0,nz:0,db:0});
 const ROUGH=['ru','rr','ji','nz','db'];   // the roughness (12/18): AM depth and rate, pitch jitter, noise that follows the pitch, a doubled voice
 const voices=[mkV(),mkV(),mkV(),mkV()];let vi=0,V=voices[0];
@@ -162,6 +162,8 @@ function draw(){
  if(sel.size){cx.strokeStyle=cM;cx.lineWidth=2.5;for(const s of vw)for(let i=0;i<s.p.length-1;i++)if(sel.has(s.p[i])&&sel.has(s.p[i+1])){cx.beginPath();cx.moveTo(X(s.p[i][0]),Y(s.p[i][1]));cx.lineTo(X(s.p[i+1][0]),Y(s.p[i+1][1]));cx.stroke()}}
  const pv=mode==='sel'||mode==='move';
  for(const s of vw)for(const q of s.p){const on=sel.has(q);if(!pv&&!on)continue;const x=X(q[0]),y=Y(q[1]);cx.fillStyle=on?cM:cS;cx.strokeStyle=on?cM:cT;cx.lineWidth=1;cx.fillRect(x-3,y-3,6,6);cx.strokeRect(x-2.5,y-2.5,5,5)}
+ const bx=!mq&&!drawing&&box();if(bx){cx.strokeStyle=cM;cx.lineWidth=1;cx.setLineDash([2,3]);cx.strokeRect(Math.round(bx.x0)+.5,Math.round(bx.y0)+.5,Math.round(bx.x1-bx.x0),Math.round(bx.y1-bx.y0));cx.setLineDash([]);
+  cx.fillStyle=cS;cx.lineWidth=1.5;for(const h of bx.h){const x=Math.round(h.x)-4.5,y=Math.round(h.y)-4.5;cx.fillRect(x,y,10,10);cx.strokeRect(x,y,10,10)}}
  if(mq){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(Math.min(mq[0][0],mq[1][0])+.5,Math.min(mq[0][1],mq[1][1])+.5,Math.abs(mq[1][0]-mq[0][0]),Math.abs(mq[1][1]-mq[0][1]))}
  if(ep){cx.strokeStyle=cM;cx.lineWidth=1;cx.strokeRect(ep[0]-3,ep[1]-3,6,6)}
  if(ph>=0){cx.strokeStyle=cT;cx.lineWidth=1;const x=Math.round(X(ph))+.5;cx.beginPath();cx.moveTo(x,RT);cx.lineTo(x,H);cx.stroke()}
@@ -181,6 +183,30 @@ function smooth(s){const f=s.p.map(a=>Math.log(a[1]));for(let k=0;k<2;k++)for(le
 function rdp(p,e){if(p.length<3)return p;const a=p[0],b=p[p.length-1],A=[X(a[0]),Y(a[1])],B=[X(b[0]),Y(b[1])];let m=0,k=0;for(let i=1;i<p.length-1;i++){const d=sd(X(p[i][0]),Y(p[i][1]),A,B);if(d>m){m=d;k=i}}return m>e?[...rdp(p.slice(0,k+1),e).slice(0,-1),...rdp(p.slice(k),e)]:[a,b]}
 function fix(s){s.p.sort((a,b)=>a[0]-b[0]);for(let i=1;i<s.p.length;i++)if(s.p[i][0]<=s.p[i-1][0])s.p[i][0]=s.p[i-1][0]+.001}
 function nearest(x,y){let b=null,bd=22;for(const s of base)for(const q of s.p){const d=Math.hypot(X(q[0])-x,Y(q[1])-y);if(d<bd){bd=d;b=q}}return b}
+// the frame around the chosen points: eight handles stretch or shrink them (time and pitch) from the opposite side
+function box(){if(sel.size<2||cur>=0||(mode!=='sel'&&mode!=='move'))return null;let t0=1/0,t1=-1/0,f0=1/0,f1=0;for(const[t,f]of sel){t0=Math.min(t0,t);t1=Math.max(t1,t);f0=Math.min(f0,f);f1=Math.max(f1,f)}
+ const xa=X(t0),xb=X(t1),ya=Y(f1),yb=Y(f0);if(xb<0||xa>W)return null;
+ const ox=Math.max(14,(56-xb+xa)/2),oy=Math.max(14,(56-yb+ya)/2),hx=v=>Math.min(W-6,Math.max(6,v)),hy=v=>Math.min(H-6,Math.max(RT+6,v)),
+  x0=hx(xa-ox),x1=hx(xb+ox),y0=hy(ya-oy),y1=hy(yb+oy),xs={'-1':x0,0:(x0+x1)/2,1:x1},ys={'-1':y0,0:(y0+y1)/2,1:y1},h=[];
+ for(const i of[-1,0,1])for(const j of[-1,0,1]){if(!i&&!j)continue;if(i&&xb-xa<.5||j&&yb-ya<.5)continue;if(i<0&&xa<-1||i>0&&xb>W+1)continue;h.push({i,j,x:xs[i],y:ys[j]})}
+ return{t0,t1,f0,f1,x0,x1,y0,y1,h}}
+function handle(x,y){const b=box();if(!b)return null;let g=null,bd=20;for(const h of b.h){const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;g=h}}
+ if(g&&mode==='move')for(const q of sel)if(Math.hypot(X(q[0])-x,Y(q[1])-y)<bd)return null;   // in Move, a point nearer than the handle is the one meant
+ return g&&{i:g.i,j:g.j,b}}
+function tfStart(g,x,y,add){const{i,j,b}=g,o=[],at=i>0?b.t0:b.t1,af=Math.log(j<0?b.f0:b.f1);let lo=0,hi=1/0,fl=0,fh=1/0;
+ const lim=(v,c,a,z)=>{if(c>1e-9){hi=Math.min(hi,1+(z-v)/c);lo=Math.max(lo,1+(a-v)/c)}else if(c<-1e-9){hi=Math.min(hi,1+(a-v)/c);lo=Math.max(lo,1+(z-v)/c)}};
+ for(const s of base){const c=s.p.filter(q=>sel.has(q));if(!c.length)continue;const a=c[0][0],z=c[c.length-1][0];
+  s.p.forEach((q,n)=>{const k=Math.min(z,Math.max(a,q[0]))-at;   // the rest of the same line follows its nearest chosen end, so the order never breaks
+   o.push({q,t:q[0],f:Math.log(q[1]),k,on:sel.has(q)});if(i)lim(q[0],k,0,T);
+   if(i&&n&&q[0]<=z&&s.p[n-1][0]>=a)lo=Math.max(lo,.001/Math.max(1e-6,q[0]-s.p[n-1][0]))})}
+ const tl=Math.min(1,lo),th=Math.max(1,hi);
+ if(j){const h=Math.log(b.f1/b.f0);fh=Math.max(1,j<0?(Math.log(FMAX)-af)/h:(af-Math.log(FMIN))/h);fl=Math.min(1,1/(Y(b.f0)-Y(b.f1)))}
+ return{i,j,b,x,y,o,af,tl,th,fl,fh,add,m:false}}
+function tfMove(x,y,one){let dx=x-tf.x,dy=y-tf.y;const{i,j,b}=tf;if(!tf.m&&Math.hypot(dx,dy)<3)return;tf.m=true;
+ if(one&&i&&j){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}
+ const c=(v,a,z)=>Math.min(z,Math.max(a,v)),sx=i?c(1+i*dx/W*VS/(b.t1-b.t0),tf.tl,tf.th):1,sy=j?c(1+j*dy/(Y(b.f0)-Y(b.f1)),tf.fl,tf.fh):1;
+ for(const{q,t,f,k,on}of tf.o){q[0]=t+k*(sx-1);if(on)q[1]=sy===1?Math.exp(f):c(Math.exp(tf.af+(f-tf.af)*sy),FMIN,FMAX)}
+ const n=box(),a=n||b;refresh();$('rd').textContent=nm(a.f0)+' – '+nm(a.f1)+'　'+((b.t1-b.t0)*sx).toFixed(3)+' s　横 '+Math.round(sx*100)+'%　縦 '+Math.round(sy*100)+'%';draw()}
 function segIn(a,b,x0,x1,y0,y1){const ax=X(a[0]),ay=Y(a[1]),bx=X(b[0]),by=Y(b[1]),n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)return true}return false}
 function erase(e){
  const[x,y]=cp(e),R=3,out=[];let hit=false;
@@ -200,6 +226,7 @@ cvs.onpointerdown=e=>{
  const[x,y]=cp(e);cvs.setPointerCapture(e.pointerId);
  if(y<RT){tcd=true;setTc(x);return}
  if(vars.length)reset();
+ const g=handle(x,y);if(g){tf=tfStart(g,x,y,e.shiftKey);return}
  if(mode==='sel'){mq=[[x,y],[x,y]];mq.keep=e.shiftKey?new Set(sel):null;if(!e.shiftKey)sel=new Set();draw();return}
  if(mode==='move'){const q=nearest(x,y);if(!q)return;if(e.shiftKey)sel.add(q);else if(!sel.has(q))sel=new Set([q]);mvs={x,y,o:[...sel].map(p=>[p,p[0],p[1]]),ss:base.filter(s=>s.p.some(p=>sel.has(p))),m:false};draw();return}
  if(mode==='erase'){erasing=true;edited=false;erase(e);ep=[x,y];draw();return}
@@ -210,22 +237,26 @@ cvs.onpointermove=e=>{
  if(tcd){setTc(x);return}
  if(erasing){erase(e);ep=[x,y];draw();return}
  if(mq){mq[1]=[x,y];draw();return}
+ if(tf){tfMove(x,y,snapOn||e.shiftKey);return}
  if(mvs){let dx=x-mvs.x,dy=y-mvs.y;if(snapOn||e.shiftKey){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0}if(dx||dy)mvs.m=true;
   mvs.o.forEach(([q,t,f])=>{q[0]=Math.min(T,Math.max(0,t+dx/W*VS));q[1]=Math.min(FMAX,Math.max(FMIN,f*Math.exp(-dy/(H-RT)*LR)))});
   mvs.ss.forEach(fix);refresh();const q0=mvs.o[0][0];$('rd').textContent=nm(q0[1])+'　'+Math.round(q0[1])+' Hz　'+q0[0].toFixed(2)+' s';draw();return}
- if(!drawing){if(e.pointerType==='mouse'&&y>=RT){const h=pt(e);$('rd').textContent=nm(h[1])+'　'+Math.round(h[1])+' Hz　'+h[0].toFixed(2)+' s'}return}
+ if(!drawing){if(e.pointerType==='mouse'){const g=y>=RT&&handle(x,y);cvs.style.cursor=g?(!g.i?'ns-resize':!g.j?'ew-resize':g.i===g.j?'nwse-resize':'nesw-resize'):''}
+  if(e.pointerType==='mouse'&&y>=RT){const h=pt(e);$('rd').textContent=nm(h[1])+'　'+Math.round(h[1])+' Hz　'+h[0].toFixed(2)+' s'}return}
  const q=pt(e),l=drawing.p[drawing.p.length-1];
  if(mode==='line'||mode==='flat'){const a=drawing.a,b=mode==='flat'?[q[0],a[1]]:q;if(Math.abs(q[0]-a[0])>.004)drawing.p=[a,b].sort((u,v)=>u[0]-v[0])}else if(q[0]>l[0]+.004)drawing.p.push(q);
  $('rd').textContent=nm(q[1])+'　'+Math.round(q[1])+' Hz　'+q[0].toFixed(2)+' s';draw()
 };
-cvs.onpointerleave=()=>{if(!drawing&&!mvs&&!mq&&!erasing&&!tcd)info()};
+cvs.onpointerleave=()=>{if(!drawing&&!mvs&&!tf&&!mq&&!erasing&&!tcd)info()};
 cvs.onpointerup=cvs.onpointercancel=()=>{
  if(tcd){tcd=false;return}
  if(erasing){erasing=false;ep=null;base.forEach(s=>{if(s.d){s.p=rdp(s.p,1.5);delete s.d}});if(edited)commit();draw();return}
  if(mq){const[a,b]=mq,keep=mq.keep,x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);mq=null;
   if(Math.hypot(b[0]-a[0],b[1]-a[1])<5){const q=nearest(a[0],a[1]);if(q){if(keep){sel=keep;if(sel.has(q))sel.delete(q);else sel.add(q)}else sel=new Set([q])}else if(keep)sel=keep}
-  else{const n=keep||new Set(),inn=q=>{const x=X(q[0]),y=Y(q[1]);return x>=x0&&x<=x1&&y>=y0&&y<=y1};
+  else{const xl=x0<10?-1:x0,xr=x1>W-10?W+1:x1,n=keep||new Set(),inn=q=>{const x=X(q[0]),y=Y(q[1]);return x>=xl&&x<=xr&&y>=y0&&y<=y1};
    base.forEach(s=>{for(const q of s.p)if(inn(q))n.add(q);for(let i=0;i<s.p.length-1;i++)if(!inn(s.p[i])&&!inn(s.p[i+1])&&segIn(s.p[i],s.p[i+1],x0,x1,y0,y1)){n.add(s.p[i]);n.add(s.p[i+1])}});sel=n}
+  info();draw();return}
+ if(tf){const o=tf;tf=null;if(o.m)commit();else if(mode==='sel'){const q=nearest(o.x,o.y);if(q){if(!o.add)sel=new Set([q]);else if(sel.has(q))sel.delete(q);else sel.add(q)}}   // a tap, not a pull: choose the point there, as before
   info();draw();return}
  if(mvs){const m=mvs.m;mvs=null;info();if(m)commit();draw();return}
  if(!drawing)return;
