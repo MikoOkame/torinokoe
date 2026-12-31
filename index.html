@@ -108,6 +108,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 <div class="ln"><span>Shape</span><canvas id="wc"></canvas><span></span></div>
 <div class="ln"><span>Partials</span><canvas id="hc"></canvas><span></span></div>
 <div class="ln"><label for="hm">Harmonics</label><input id="hm" type="range" min="0" max="100" value="20" data-u="%"><output></output></div>
+<div class="ln"><label for="sh">Sub</label><input id="sh" type="range" min="0" max="100" value="0" data-u="%"><output></output></div>
 <div class="ln"><label for="ru">Rough</label><input id="ru" type="range" min="0" max="100" value="0" data-u="%"><output></output></div>
 <div class="ln"><label for="rr">Rate</label><input id="rr" type="range" min="20" max="600" step="5" value="180" data-u=" Hz"><output></output></div>
 <div class="ln"><label for="ji">Jitter</label><input id="ji" type="range" min="0" max="100" value="0" data-u=" ct"><output></output></div>
@@ -130,8 +131,8 @@ input[type=range]::-moz-range-thumb{width:9px;height:20px;background:var(--ink);
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const $=id=>document.getElementById(id),SR=44100,FMIN=300,FMAX=16000,LR=Math.log(FMAX/FMIN),RT=22;
 let T=1.7,V0=0,VS=1.7,base=[],vars=[],cur=-1,ph=-1,drawing=null,mode='pen',snapOn=false,erasing=false,edited=false,ep=null,sel=new Set(),clip=null,mq=null,mvs=null,tf=null,tcd=false,tc=0,W=0,H=0,ac,src,raf,dl=null,eh=null,hl=null,hist=['[]'],hi=0;
-const mkV=()=>({wv:'sine',hb:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hm:20,E:{at:6,dc:80,su:100,rl:30},vol:100,mute:false,solo:false,ru:0,rr:180,ji:0,nz:0,db:0});
-const ROUGH=['ru','rr','ji','nz','db'];   // the roughness (12/18): AM depth and rate, pitch jitter, noise that follows the pitch, a doubled voice
+const mkV=()=>({wv:'sine',hb:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],hm:20,E:{at:6,dc:80,su:100,rl:30},vol:100,mute:false,solo:false,ru:0,rr:180,ji:0,nz:0,db:0,sh:0});
+const ROUGH=['ru','rr','ji','nz','db','sh'];   // the roughness (12/18): AM depth and rate, pitch jitter, noise that follows the pitch, a doubled voice; (12/31) subharmonics
 const voices=[mkV(),mkV(),mkV(),mkV()];let vi=0,V=voices[0];
 let looping=false,pid=0,pst=0,pdur=1,rtm,rIn=0,rOut=null,mg=null,pin=0;
 const cvs=$('cv'),cx=cvs.getContext('2d'),view=()=>cur<0?base:vars[cur],X=t=>(t-V0)/VS*W,Y=f=>RT+(H-RT)*(1-Math.log(f/FMIN)/LR);
@@ -409,13 +410,16 @@ async function build(S,sr=SR){
   const o=oc.createOscillator(),g=oc.createGain(),fc=curve(s.p,t0,dur);o.setPeriodicWave(pwOf(vn));o.frequency.setValueCurveAtTime(fc,t0,dur);
   g.gain.value=0;g.gain.setValueCurveAtTime(ga,t0,dur);let out=g;
   // the roughness (12/18): all 0 is the plain voice, as before
-  const ru=(vo.ru||0)/100,ji=vo.ji||0,nz=(vo.nz||0)/100,db=vo.db||0;
-  if(ji>0)o.detune.setValueCurveAtTime(jit(dur,ji,1),t0,dur);   // the pitch shaking, at random
+  const ru=(vo.ru||0)/100,ji=vo.ji||0,nz=(vo.nz||0)/100,db=vo.db||0,sm=(vo.sh||0)/50;
+  // subharmonics (12/31): every other cycle strong, then weak, at exactly half the line's own pitch (same curve, same shaking): f/2, 3f/2, 5f/2 …
+  const sub=(x,det)=>{if(!(sm>0))return x;const h=oc.createOscillator(),hg=oc.createGain(),m=oc.createGain(),k=1/Math.sqrt(1+sm*sm/2);   // k keeps the loudness
+   h.frequency.setValueCurveAtTime(fc.map(f=>f/2),t0,dur);if(det)h.detune.setValueCurveAtTime(det,t0,dur);m.gain.value=k;hg.gain.value=sm*k;h.connect(hg).connect(m.gain);h.start(t0);h.stop(t0+dur+.01);x.connect(m);return m};
+  const j1=ji>0?jit(dur,ji,1):null;if(j1)o.detune.setValueCurveAtTime(j1,t0,dur);   // the pitch shaking, at random
   if(db>0){const o2=oc.createOscillator();o2.setPeriodicWave(pwOf(vn));o2.frequency.setValueCurveAtTime(fc,t0,dur);   // a second voice a little apart: they beat
-   o2.detune.setValueCurveAtTime(jit(dur,ji,2).map(x=>x+db),t0,dur);const h=oc.createGain();h.gain.value=.5;o2.connect(h).connect(g);o2.start(t0);o2.stop(t0+dur+.01)}
+   const j2=jit(dur,ji,2).map(x=>x+db);o2.detune.setValueCurveAtTime(j2,t0,dur);const h=oc.createGain();h.gain.value=.5;sub(o2,j2).connect(h).connect(g);o2.start(t0);o2.stop(t0+dur+.01)}
   if(ru>0){const am=oc.createGain(),lf=oc.createOscillator(),lg=oc.createGain();am.gain.value=1-ru/2;lf.frequency.value=vo.rr||180;lg.gain.value=ru/2;   // the loudness shaken fast: a buzz
    lf.connect(lg).connect(am.gain);g.connect(am);out=am;lf.start(t0);lf.stop(t0+dur+.01)}
-  out.connect(bus);o.connect(db>0?(()=>{const h=oc.createGain();h.gain.value=.5;h.connect(g);return h})():g);o.start(t0);o.stop(t0+dur+.01);
+  out.connect(bus);sub(o,j1).connect(db>0?(()=>{const h=oc.createGain();h.gain.value=.5;h.connect(g);return h})():g);o.start(t0);o.stop(t0+dur+.01);
   if(nz>0){const n=oc.createBufferSource(),bp=oc.createBiquadFilter(),ng=oc.createGain();n.buffer=noiseBuf(oc);n.loop=true;   // noise around the line's own pitch, in the line's own loudness
    bp.type='bandpass';bp.Q.value=4;bp.frequency.setValueCurveAtTime(fc,t0,dur);ng.gain.value=0;ng.gain.setValueCurveAtTime(ga.map(x=>x*nz*4),t0,dur);
    n.connect(bp).connect(ng).connect(bus);n.start(t0,Math.random()*1.5);n.stop(t0+dur+.01)}
@@ -483,7 +487,7 @@ $('exp').onclick=async()=>{
 const PK=['rv','rt','sp'];
 $('sv').onclick=async()=>{const st=$('st');
  const rp=a=>a.map(x=>({p:x.p.map(([t,f])=>[+t.toFixed(4),+f.toFixed(1)]),v:x.v||0})),
-  o={v:2,T,vi,rin:rIn,rout:rOut,voices:voices.map(q=>({wv:q.wv,hb:q.hb.map(x=>+x.toFixed(3)),hm:q.hm,E:{...q.E},vol:q.vol,mute:q.mute,solo:q.solo,ru:q.ru,rr:q.rr,ji:q.ji,nz:q.nz,db:q.db})),par:{},strokes:rp(base),vars:vars.map(rp)};
+  o={v:2,T,vi,rin:rIn,rout:rOut,voices:voices.map(q=>({wv:q.wv,hb:q.hb.map(x=>+x.toFixed(3)),hm:q.hm,E:{...q.E},vol:q.vol,mute:q.mute,solo:q.solo,ru:q.ru,rr:q.rr,ji:q.ji,nz:q.nz,db:q.db,sh:q.sh})),par:{},strokes:rp(base),vars:vars.map(rp)};
  PK.forEach(k=>o.par[k]=+$(k).value);
  try{await saveFile('bird_voice.json',JSON.stringify(o),'application/json');st.textContent='保存した'}catch(e){st.textContent=e&&e.code==='declined'?'保存をやめた':'保存できなかった'}};
 $('ld').onclick=()=>$('fl').click();
