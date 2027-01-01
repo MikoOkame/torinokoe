@@ -6,7 +6,7 @@
 - 音：`build()` がオフライン（`OfflineAudioContext`）で作る。各線は、倍音表から作った波形（`PeriodicWave`）の発振器 1 本で、周波数を線の形どおりに動かす。
 - 再生：`play()`、リピート中の差し替えは `swap()`。
 - 履歴：`commit()` と `jump()`。描画の更新：`draw()`、`wdraw()`、`edraw()`。
-- 保存の形（`voices/*.json`）：`{v:2, T:長さ秒, voices:[…], par:{rv, rt, sp}, strokes:[{p, v}], vars:[]}`。v1 で保存したもの（`v:1`）は声が 1 つの形。
+- 保存の形（Save で出る JSON）：`{v:2, T:長さ秒, voices:[…], par:{rv, rt, sp}, strokes:[{p, v}], vars:[]}`。v1 で保存したもの（`v:1`）は声が 1 つの形。
 
 ## まだ入っていない機能（Sonnet のメモ、12/17）
 - Repeat は「選んだ線を等間隔にコピーする」汎用の機能。コマドリの「ヒンカララララ」専用ではないので、次の二つは入っていない。
@@ -45,6 +45,7 @@
 - 囲む選択は、画面の左右の端から 10px 以内まで囲めば端の点も入る。前は時刻 0 の点（`suzume.json` の頭）が囲んでも外れた。
 - 確かめたこと：Chromium で幅 390 と 900、マウス操作。iPhone の実機では見ていない。
 
-## 羽結びで使っている声（12/17）
-- `voices/uguisu.json`（ウグイス）と `voices/sankouchou.json`（サンコウチョウ）を、羽結び（hanemusubi-dev の `src/embed/voices/`）に写して使っている。ここで直したら、羽結び側にも写し直す。
+## 声の置き場（2027-01-02、N）
+- 作った声の元は `MikoOkame/birds`（非公開）の `voice/`。ここには置かない（前の `voices/` の五つは、直した時に紛らわしくなるので消した。この文書の前の方に出てくる `voices/…json` は、その五つのこと）。
+- ここで作った・直した声は、birds の `tools/update.py <JSON> --voice <種類>` で入れ、ゲームへは birds の `tools/send.py` で写す。
 - 羽結びはツールの `build()` と同じ計算で音にする（残響だけは羽結びのものを使う。濁りの五つも 12/18 に同じ計算を入れた）。保存の形や `build()` を変えたら、羽結びの読み込み（`recData`・`recPrime`）も合わせて直す。
